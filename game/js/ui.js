@@ -5,9 +5,14 @@
   const keys = {}; let mouse = null, acc = 0, last = 0, overT = 0, demoT = 0, hint = '', slow = 0, botDir = { x: 0, y: 0 }, botN = 0;
   G.paused = false;
 
-  function show(id) { for (const s of document.querySelectorAll('.pant')) s.classList.toggle('ver', s.id === id); G.sceneName = id || 'juego'; $('hud').classList.toggle('ver', !id || id === 'pausa'); document.body.classList.toggle('jugando', !id); }
+  function show(id) { for (const s of document.querySelectorAll('.pant')) s.classList.toggle('ver', s.id === id); G.sceneName = id || 'juego'; $('hud').classList.toggle('ver', !id || id === 'pausa' || (id === 'musica' && G.paused)); document.body.classList.toggle('jugando', !id); }
   let avisoT = 0; function aviso(t) { let a = $('aviso'); if (!a) { a = document.createElement('div'); a.id = 'aviso'; a.setAttribute('role', 'status'); document.body.append(a); } a.textContent = t; a.classList.add('ver'); clearTimeout(avisoT); avisoT = setTimeout(() => a.classList.remove('ver'), 3200); }
-  function luces() { const si = G.state.luces !== false; document.querySelectorAll('.oido').forEach(b => { b.setAttribute('aria-pressed', si); b.innerHTML = '<i></i>Luces con la música de tu PC'; b.title = 'Las luces siguen lo que suene en tu computadora, por ejemplo Spotify. No se graba nada.'; }); if (si) G.Oido.enciende(); else G.Oido.apaga(); }
+  function luces() { const si = G.state.luces !== false; document.querySelectorAll('.oido[data-a=luces]').forEach(b => { b.setAttribute('aria-pressed', si); b.innerHTML = '<i></i>Luces con la música de tu PC'; b.title = 'Las luces siguen lo que suene en tu computadora, por ejemplo Spotify. No se graba nada.'; }); for (const q of ['focos']) $(q).classList.toggle('no', !si); document.querySelector('.lum').classList.toggle('no', !si); if (si) G.Oido.enciende(); else G.Oido.apaga(); }
+  // panel de luces: se abre desde el menú o la pausa y regresa a donde estaba
+  let vuelve = 'titulo', bandaT = 0; const NIVEL = (v, t) => t[Math.min(t.length - 1, Math.max(0, Math.floor(v * t.length - 0.01)))];
+  function musica() { if (G.sceneName !== 'musica') vuelve = G.sceneName; show('musica'); ajustes(); }
+  function ajustes() { const S = G.state; document.querySelectorAll('.foco').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === S.foco)); $('v-efe').value = S.efecto * 100; $('v-rea').value = S.reac * 100; $('o-efe').textContent = S.efecto === 0 ? 'Nada' : NIVEL(S.efecto, ['Poquito', 'Suave', 'Normal', 'Fuerte', 'Máximo']); $('o-rea').textContent = NIVEL(S.reac, ['Tranquila', 'Suave', 'Normal', 'Rápida', 'Al instante']); estado(); }
+  function estado() { const O = G.Oido, t = G.state.luces === false ? 'Apagado: las luces no siguen la música' : O.estado === 'no' ? 'No se pudo oír el audio de esta computadora' : O.oye ? 'Oyendo tu computadora' : 'No se oye nada. Pon una canción en Spotify o donde quieras'; if ($('mu-e').textContent !== t) $('mu-e').textContent = t; }
   G.on('musica', d => { if (d.si) aviso('Tu música mueve las luces'); });
   function title() { G.paused = false; D.clear(); G.start('clasico', true); show('titulo'); paint(); }
   function paint() {
@@ -53,6 +58,7 @@
     if (/^(Arrow|Space)/.test(e.code) && !(e.target.type === 'range')) e.preventDefault(); if (e.repeat) return;
     const s = G.sceneName, go = e.code === 'Space' || e.code === 'Enter';
     if (s === 'juego') { keys[e.code] = true; if (e.code === 'Escape' || e.code === 'KeyP') pause(true); if (G.run.over && go && overT > 0.35) results(); return; }
+    if (s === 'musica') { if (e.code === 'Escape') show(vuelve); return; }
     if (go) e.preventDefault();
     if (s === 'titulo' && go) play(); else if (s === 'final') { if (go || e.code === 'KeyR') play(); else if (e.code === 'Escape') title(); } else if (s === 'pausa') { if (go || e.code === 'Escape' || e.code === 'KeyP') pause(false); }
   });
@@ -67,10 +73,12 @@
     if (b.dataset.m) { if (G.state.mode === b.dataset.m) return play(); G.state.mode = b.dataset.m; G.save(); paint(); }
     else if (b.dataset.s) { const k = G.SKINS.find(q => q.id === b.dataset.s); if (G.state.seen.includes(k.id)) { G.state.skin = k.id; G.save(); paint(); } else $('skin-t').textContent = skinText(k); }
     else if (b.dataset.a === 'luces') { G.state.luces = G.state.luces === false; G.save(); luces(); }
+    else if (b.dataset.f) { G.state.foco = b.dataset.f; G.save(); ajustes(); } else if (b.dataset.a === 'musica') musica(); else if (b.dataset.a === 'listo') show(vuelve);
     else if (b.dataset.a === 'jugar') play(); else if (b.dataset.a === 'menu') title(); else if (b.dataset.a === 'seguir') pause(false);
     else if (b.dataset.a === 'copiar') { const d = new Date(), t = document.createElement('textarea'); t.value = `ECO, reto del ${d.getDate()}/${d.getMonth() + 1}: ${G.state.daily.best} luces. ¿Me ganas?`; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); b.textContent = '¡Copiado!'; }
   });
   for (const [id, k] of [['v-mus', 'music'], ['v-sfx', 'sfx']]) $(id).addEventListener('input', e => { G.state[k] = e.target.value / 100; G.Sound.volume(); G.save(); });
+  for (const [id, k] of [['v-efe', 'efecto'], ['v-rea', 'reac']]) $(id).addEventListener('input', e => { G.state[k] = e.target.value / 100; G.save(); ajustes(); });
 
   G.on('toma', () => { if (G.run.demo) return; hud(); if (G.state.games <= 3) { hint = G.run.taken === 1 ? 'Nació tu eco: repite tu camino. ¡No lo toques!' : G.run.taken === 2 ? 'Cada luz suma un eco. Caminos cortos, ecos fáciles' : ''; $('pista').textContent = hint; } });
   G.on('nace', d => { if (d.silent && !G.run.demo) hud(); }); G.on('casi', () => { if (!G.run.demo) slow = 0.13; });
@@ -86,7 +94,7 @@
     } else if (!r.over && !G.paused) {
       slow = Math.max(0, slow - dt); acc = Math.min(acc + dt * (slow > 0 ? 0.45 : 1), 0.1); const d = dir(); while (acc >= K.DT && !r.over) { G.step(r, d); acc -= K.DT; } k = acc / K.DT;
     } else if (r.over && G.sceneName === 'juego') { overT += dt; if (overT > 1.45) results(); }
-    G.Oido.mide(dt); if (G.sceneName === 'titulo') skinsAnim(dt); if (cuenta) cuenta(dt);
+    G.Oido.mide(dt); if (G.sceneName === 'musica' && (bandaT += dt) > 0.6) { bandaT = 0; estado(); } if (G.sceneName === 'titulo') skinsAnim(dt); if (cuenta) cuenta(dt);
     D.frame(r, G.paused ? 0 : r.over && !r.demo && overT < 0.6 ? dt * 0.3 : dt, Math.min(1, k));
   };
   function loop(t) { requestAnimationFrame(loop); const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t; if (!G.hold) G.tick(dt); }

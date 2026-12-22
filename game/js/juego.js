@@ -15,7 +15,7 @@
   // ---- partida guardada ----
   const KEY = 'eco_save_v1';
   G.today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
-  const fresh = () => ({ eco: 1, lastSeen: 0, best: { clasico: 0, memoria: 0 }, daily: { day: 0, best: 0, tries: 0 }, games: 0, lights: 0, nears: 0, skin: 'orbe', seen: ['orbe'], music: 0.6, sfx: 0.8, mode: 'clasico', luces: true });
+  const fresh = () => ({ eco: 1, lastSeen: 0, best: { clasico: 0, memoria: 0 }, daily: { day: 0, best: 0, tries: 0 }, games: 0, lights: 0, nears: 0, skin: 'orbe', seen: ['orbe'], music: 0.6, sfx: 0.8, mode: 'clasico', luces: true, foco: 'bajo', efecto: 0.6, reac: 0.6 });
   G.load = () => {
     const s = fresh();
     try { const o = JSON.parse(localStorage.getItem(KEY)); if (o) for (const k in s) if (o[k] !== undefined) s[k] = s[k] && typeof s[k] === 'object' && !Array.isArray(s[k]) ? Object.assign(s[k], o[k]) : o[k]; } catch (e) { console.warn('partida ilegible', e); }

@@ -16,13 +16,21 @@
     <button class="gran" data-a="jugar">Jugar</button>
     <div id="skins"></div><p id="skin-t"></p>
     <p class="teclas">Muévete con las flechas, WASD o manteniendo el clic · Nunca te detienes · Espacio para empezar</p>
-    <button class="oido" data-a="luces" aria-pressed="true"></button><span id="ver"></span>
+    <button class="oido" data-a="musica">Luces y música</button><span id="ver"></span>
   </section>
   <section class="pant" id="pausa">
     <h2>Pausa</h2>
     <div class="vol"><label for="v-mus">Música</label><input id="v-mus" type="range" min="0" max="100"><label for="v-sfx">Efectos</label><input id="v-sfx" type="range" min="0" max="100"></div>
+    <div class="fila"><button class="gran" data-a="seguir">Seguir</button><button class="sec" data-a="musica">Luces y música</button><button class="sec" data-a="menu">Salir al menú</button></div>
+  </section>
+  <section class="pant" id="musica">
+    <h2>Luces y música</h2>
     <button class="oido" data-a="luces" aria-pressed="true"></button>
-    <div class="fila"><button class="gran" data-a="seguir">Seguir</button><button class="sec" data-a="menu">Salir al menú</button></div>
+    <p id="mu-e" class="teclas" role="status"></p>
+    <div id="focos" role="group" aria-label="Las luces siguen"><button class="foco" data-f="bajo"><b>Bajo y bombo</b><span>Las luces pegan con cada golpe y con el bajo</span></button><button class="foco" data-f="todo"><b>Toda la música</b><span>También siguen la voz, la melodía y los platillos</span></button></div>
+    <div class="vol lum"><label for="v-efe">Cantidad de efecto</label><input id="v-efe" type="range" min="0" max="100"><output id="o-efe"></output><label for="v-rea">Reactividad</label><input id="v-rea" type="range" min="0" max="100"><output id="o-rea"></output></div>
+    <p class="teclas">Pon una canción y mueve los controles: el fondo te enseña cómo queda</p>
+    <button class="gran" data-a="listo">Listo</button>
   </section>
   <section class="pant" id="final">
     <h2 id="r-t"></h2><div id="r-n"></div><div id="r-l"></div><p id="r-e"></p><div id="r-s"></div><div id="r-u"></div>

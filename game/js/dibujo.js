@@ -8,6 +8,7 @@
   // fondo oscuro, fondo claro, acento: uno por etapa (cada 6 luces)
   const PAL = [['#0a0e2c', '#1b2560', '#6a86ff'], ['#140a30', '#351a66', '#a873ff'], ['#051d2a', '#0b4356', '#3fd9d3'], ['#210828', '#551649', '#ff6bc4'], ['#230b12', '#5c1f22', '#ff8a5c'], ['#051f1a', '#0c4a3a', '#4ff0a6']];
   const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.25 : 1;
+  let fuerza = 1;
   const D = G.Draw = {}, F = { b: 0, m: 0, h: 0, golpe: 0, nivel: 0 }; // lo que se oye ahora: graves, medios, agudos, golpe
   let cv, c, S = 1, ox = 0, oy = 0, vw = 0, vh = 0, time = 0, flash = 0, flashC = '#fff', trauma = 0, kick = 0, stage = 0, prev = 0, mix = 1, intro = 1, deadT = 0, layers = [], deadAt = null, tense = 0;
   const glows = {}, parts = [], shards = [], rings = [], texts = [], waves = [], tail = [], walls = [];
@@ -38,7 +39,7 @@
   const wave = (x, y, f) => { waves.push({ x, y, f, a: 0 }); if (waves.length > 5) waves.shift(); };
   D.clear = () => { parts.length = shards.length = rings.length = texts.length = waves.length = tail.length = walls.length = 0; flash = trauma = kick = deadT = tense = 0; deadAt = null; };
   // golpe de la música: la malla ondula desde el centro (con pausa entre ondas para no distraer)
-  let onda = 0; G.on('golpe', d => { if (time - onda < 0.4 || G.paused) return; onda = time; wave(W / 2, H / 2, 0.5 * d.f * calm); });
+  let onda = 0; G.on('golpe', d => { if (time - onda < 0.4 || G.paused) return; onda = time; wave(W / 2, H / 2, 0.55 * d.f * Math.min(1.7, fuerza) * calm); });
   const NAME = { hielo: 'CONGELADOS', doble: '+2', olvido: 'UN ECO MENOS' };
   G.on('toma', d => {
     const k = LIGHT[d.type]; burst(d.x, d.y, k, 40, 560, 0.9, 7); burst(d.x, d.y, '#ffffff', 14, 300, 0.5, 5); ring(d.x, d.y, 150, k, 0.55, 9); ring(d.x, d.y, 80, '#ffffff', 0.35, 5);
@@ -150,7 +151,7 @@
   // ecualizador: columnas de luz que suben del piso y bajan del techo, detrás de todo
   function barras() {
     const n = 48, w = W / n, b = G.Oido.barras, col = PAL[stage % PAL.length][2]; c.fillStyle = col;
-    for (let i = 0; i < n; i++) { const v = b[i < n / 2 ? n - 1 - i * 2 : (i - n / 2) * 2]; if (v < 0.02) continue; const y = v * 250; c.globalAlpha = 0.05 + v * 0.2 * (calm < 1 ? 0.5 : 1); c.fillRect(i * w + 3, H - y, w - 6, y); c.fillRect(i * w + 3, 0, w - 6, y * 0.45); } c.globalAlpha = 1;
+    for (let i = 0; i < n; i++) { const v = b[i < n / 2 ? n - 1 - i * 2 : (i - n / 2) * 2]; if (v < 0.02) continue; const y = v * 250 * Math.min(1.6, fuerza); c.globalAlpha = Math.min(0.42, (0.05 + v * 0.2) * Math.min(1.7, fuerza)) * (calm < 1 ? 0.5 : 1); c.fillRect(i * w + 3, H - y, w - 6, y); c.fillRect(i * w + 3, 0, w - 6, y * 0.45); } c.globalAlpha = 1;
   }
   function backdrop(run, beat, px, py) {
     const real = c; c = lx; c.setTransform(200 / W, 0, 0, 113 / H, 0, 0); c.globalCompositeOperation = 'source-over';
@@ -180,11 +181,12 @@
   // k = fracción entre el paso anterior y el actual; dt = tiempo real
   D.frame = (run, dt, k) => {
     time += dt; const demo = run && run.demo, p = run.p, x = p.px + (p.x - p.px) * k, y = p.py + (p.y - p.py) * k, beat = F.golpe * calm;
-    for (const z in F) F[z] = G.Oido[z];
+    // el control «Cantidad de efecto» va de nada a más del doble
+    { const e = G.state.efecto === undefined ? 0.6 : G.state.efecto, m = e * (1 + e * 1.1); fuerza = m; for (const z in F) F[z] = Math.min(1.9, G.Oido[z] * m); }
     const st = Math.floor(run.taken / 6); if (st !== stage) { prev = stage % PAL.length; if (st > stage && !demo) { wave(W / 2, H / 2, 1.8); ring(W / 2, H / 2, 900, PAL[st % PAL.length][2], 1.1, 10); } stage = st; mix = 0; }
     mix = Math.min(1, mix + dt * 1.1); intro = Math.min(1, intro + dt * 1.7); kick *= Math.exp(-dt * 6); trauma = Math.max(0, trauma - dt * 1.5); if (run.over) deadT += dt;
     // cámara: entra al empezar, late al tomar una luz y se acerca al choque
-    let zoom = (demo ? 1 : 0.9 + 0.1 * out3(intro)) + kick * 0.012 * calm, cx = W / 2, cy = H / 2;
+    let zoom = (demo ? 1 : 0.9 + 0.1 * out3(intro)) + (kick * 0.012 + F.golpe * 0.016) * calm, cx = W / 2, cy = H / 2;
     if (run.over && deadAt && !demo) { const a = deadT < 0.75 ? out3(deadT / 0.75) : 1 - out3(Math.min(1, (deadT - 0.75) / 0.6)); zoom += 0.42 * a * calm; cx = lerp(cx, deadAt.x, a * 0.7); cy = lerp(cy, deadAt.y, a * 0.7); }
     const sh = trauma * trauma * 30 * calm, sx = Math.sin(time * 71) * sh, sy = Math.cos(time * 83) * sh;
     const cam = (X, m) => { X.setTransform(m, 0, 0, m, 0, 0); X.translate(ox + W * S / 2 + sx, oy + H * S / 2 + sy); X.scale(S * zoom, S * zoom); X.translate(-cx, -cy); };
@@ -220,9 +222,9 @@
           const g = clamp((a - 0.6) / 0.4, 0, 1); X.strokeStyle = col; X.lineWidth = 4; X.globalAlpha = 0.35 + 0.5 * g; X.beginPath(); X.arc(e.path[0], e.path[1], 44 - 26 * out3(a), time * 5, time * 5 + TAU * a); X.stroke(); X.globalAlpha = 1; continue;
         }
         if (!frozen) { pts.length = 0; const m = run.over && run.killer !== e ? 6 : 12; for (let i = 0; i < m; i++) { G.echoAt(e, Math.max(0, e.dt - i * 0.021), q); pts.push(q.x, q.y); } ribbon(X, pts, m, 14, col, run.over && run.killer !== e ? 0.35 : 0.9); }
-        if (!crisp) { X.fillStyle = col; X.globalAlpha = run.over && run.killer !== e ? 0.2 : 0.8; X.beginPath(); X.arc(e.dx, e.dy, 13 + F.b * 9 * calm, 0, TAU); X.fill(); X.globalAlpha = 1; }
+        if (!crisp) { X.fillStyle = col; X.globalAlpha = run.over && run.killer !== e ? 0.2 : 0.8; X.beginPath(); X.arc(e.dx, e.dy, 13 + Math.min(1.3, F.b) * 9 * calm, 0, TAU); X.fill(); X.globalAlpha = 1; }
       }
-      if (!run.over) { ribbon(X, tail, tn, K.R * 0.95, ME, 1); if (!crisp) { X.fillStyle = ME; X.beginPath(); X.arc(x, y, K.R * (1 + F.b * 0.75 * calm), 0, TAU); X.fill(); } }
+      if (!run.over) { ribbon(X, tail, tn, K.R * 0.95, ME, 1); if (!crisp) { X.fillStyle = ME; X.beginPath(); X.arc(x, y, K.R * (1 + Math.min(1.3, F.b) * 0.75 * calm), 0, TAU); X.fill(); } }
       for (const o of parts) { X.globalAlpha = Math.min(1, o.l / o.m * 1.6); X.strokeStyle = o.c; X.lineWidth = o.s * Math.min(1, o.l / o.m + 0.25); X.beginPath(); X.moveTo(o.x, o.y); X.lineTo(o.x - o.vx * 0.032, o.y - o.vy * 0.032 + 0.1); X.stroke(); }
       for (const r of rings) { const a = r.a / r.d; X.globalAlpha = 1 - a; X.strokeStyle = r.c; X.lineWidth = r.w * (1 - a) + 1; X.beginPath(); X.arc(r.x, r.y, r.r * out3(a), 0, TAU); X.stroke(); }
       X.globalAlpha = 1; X.globalCompositeOperation = 'source-over';
@@ -235,7 +237,7 @@
     const [A, B, C2, E] = layers; A.x.setTransform(1, 0, 0, 1, 0, 0); A.x.globalCompositeOperation = 'source-over'; A.x.clearRect(0, 0, A.g.width, A.g.height); cam(A.x, 1 / A.n); A.x.lineCap = 'round'; emit(A.x, false); if (run.light && !run.over) lightDraw(A.x, run.light, false); frame(A.x, 9 + F.b * 12 * calm, Math.min(1, 0.4 + beat * 0.3 + F.b * 0.4 * calm));
     const down = (a, b) => { b.x.globalCompositeOperation = 'copy'; b.x.drawImage(a.g, 0, 0, b.g.width, b.g.height); }; down(A, B); down(B, C2); down(C2, E);
     const up = (a, b, al) => { b.x.globalCompositeOperation = 'lighter'; b.x.globalAlpha = al; b.x.drawImage(a.g, 0, 0, b.g.width, b.g.height); b.x.globalAlpha = 1; }; up(E, C2, 0.9); up(C2, B, 0.8);
-    c.setTransform(D.dpr, 0, 0, D.dpr, 0, 0); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.52 + F.nivel * 0.4 * calm; c.drawImage(B.g, 0, 0, vw, vh); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    c.setTransform(D.dpr, 0, 0, D.dpr, 0, 0); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, 0.5 + F.nivel * 0.42 * calm); c.drawImage(B.g, 0, 0, vw, vh); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     cam(c, D.dpr); c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip(); c.lineCap = 'round';
     if (run.light && !run.over) lightDraw(c, run.light, true);
     // ecos con cara
@@ -260,7 +262,7 @@
     if (flash > 0.01) { c.globalAlpha = Math.min(0.45, flash) * calm; c.fillStyle = flashC; c.fillRect(0, 0, W, H); c.globalAlpha = 1; } flash *= Math.exp(-dt * 8);
     c.restore();
     // marco: se dibuja solo al empezar y late con la música
-    frame(c, 4 + beat * 3 + F.b * 2 * calm, 1); c.strokeStyle = '#fff'; c.lineWidth = 7; c.lineCap = 'round'; c.globalAlpha = fr; c.beginPath(); for (const [X, Y, a, b] of [[0, 0, 1, 1], [W, 0, -1, 1], [W, H, -1, -1], [0, H, 1, -1]]) { c.moveTo(X + a * 46, Y); c.lineTo(X, Y); c.lineTo(X, Y + b * 46); } c.stroke(); c.globalAlpha = 1;
+    frame(c, 4 + beat * 4 + F.b * 2.5 * calm, 1); c.strokeStyle = '#fff'; c.lineWidth = 7; c.lineCap = 'round'; c.globalAlpha = fr; c.beginPath(); for (const [X, Y, a, b] of [[0, 0, 1, 1], [W, 0, -1, 1], [W, H, -1, -1], [0, H, 1, -1]]) { c.moveTo(X + a * 46, Y); c.lineTo(X, Y); c.lineTo(X, Y + b * 46); } c.stroke(); c.globalAlpha = 1;
     for (let i = walls.length - 1; i >= 0; i--) { const w = walls[i]; w.a += dt * 2.4; if (w.a >= 1) { walls.splice(i, 1); continue; } const v = w.x < 40 || w.x > W - 40, L = 40 + 200 * out3(w.a), X = w.x < 40 ? 0 : W, Y = w.y < 40 ? 0 : H; c.globalAlpha = 1 - w.a; c.strokeStyle = ME; c.lineWidth = 9 * (1 - w.a) + 2; c.beginPath(); if (v) { c.moveTo(X, clamp(w.y - L, 0, H)); c.lineTo(X, clamp(w.y + L, 0, H)); } else { c.moveTo(clamp(w.x - L, 0, W), Y); c.lineTo(clamp(w.x + L, 0, W), Y); } c.stroke(); c.globalAlpha = 1; }
 
     cam(c, D.dpr); c.textAlign = 'center'; c.textBaseline = 'middle';
