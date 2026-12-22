@@ -15,10 +15,11 @@
   // ---- partida guardada ----
   const KEY = 'eco_save_v1';
   G.today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
-  const fresh = () => ({ eco: 1, lastSeen: 0, best: { clasico: 0, memoria: 0 }, daily: { day: 0, best: 0, tries: 0 }, games: 0, lights: 0, nears: 0, skin: 'orbe', seen: ['orbe'], music: 0.6, sfx: 0.8, mode: 'clasico', luces: true, foco: 'bajo', efecto: 0.6, reac: 0.6 });
+  const fresh = () => ({ eco: 1, lastSeen: 0, best: { clasico: 0, memoria: 0 }, daily: { day: 0, best: 0, tries: 0 }, games: 0, lights: 0, nears: 0, skin: 'orbe', color: '#5fe0ff', seen: ['orbe'], music: 0.6, sfx: 0.8, mode: 'clasico', luces: true, foco: 'bajo', efecto: 0.6, reac: 0.6 });
   G.load = () => {
     const s = fresh();
     try { const o = JSON.parse(localStorage.getItem(KEY)); if (o) for (const k in s) if (o[k] !== undefined) s[k] = s[k] && typeof s[k] === 'object' && !Array.isArray(s[k]) ? Object.assign(s[k], o[k]) : o[k]; } catch (e) { console.warn('partida ilegible', e); }
+    if (!/^#[0-9a-f]{6}$/i.test(s.color)) s.color = '#5fe0ff';
     G.state = s; dayCheck();
   };
   function dayCheck() { const d = G.today(); if (G.state.daily.day !== d) G.state.daily = { day: d, best: 0, tries: 0 }; }
@@ -33,6 +34,7 @@
     { id: 'anillo', name: 'Anillo', how: 'récord de 5 luces', need: 5, val: s => top(s) },
     { id: 'gato', name: 'Gato', how: 'juega 10 partidas', need: 10, val: s => s.games },
     { id: 'cubo', name: 'Cubo', how: 'récord de 10 luces', need: 10, val: s => top(s) },
+    { id: 'bala', name: 'Bala', how: '25 casi-choques en total', need: 25, val: s => s.nears },
     { id: 'ojo', name: 'Ojo', how: '8 luces en Memoria', need: 8, val: s => s.best.memoria },
     { id: 'flor', name: 'Flor', how: 'toma 100 luces en total', need: 100, val: s => s.lights },
     { id: 'cometa', name: 'Cometa', how: '50 casi-choques en total', need: 50, val: s => s.nears },

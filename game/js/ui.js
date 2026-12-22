@@ -14,6 +14,10 @@
   function ajustes() { const S = G.state; document.querySelectorAll('.foco').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === S.foco)); $('v-efe').value = S.efecto * 100; $('v-rea').value = S.reac * 100; $('o-efe').textContent = S.efecto === 0 ? 'Nada' : NIVEL(S.efecto, ['Poquito', 'Suave', 'Normal', 'Fuerte', 'Máximo']); $('o-rea').textContent = NIVEL(S.reac, ['Tranquila', 'Suave', 'Normal', 'Rápida', 'Al instante']); estado(); }
   function estado() { const O = G.Oido, t = G.state.luces === false ? 'Apagado: las luces no siguen la música' : O.estado === 'no' ? 'No se pudo oír el audio de esta computadora' : O.oye ? 'Oyendo tu computadora' : 'No se oye nada. Pon una canción en Spotify o donde quieras'; if ($('mu-e').textContent !== t) $('mu-e').textContent = t; }
   G.on('musica', d => { if (d.si) aviso('Tu música mueve las luces'); });
+  // color del personaje: diez listos o cualquiera con la barra
+  const COLORES = [['#5fe0ff', 'Celeste'], ['#5f8dff', 'Azul'], ['#b07bff', 'Morado'], ['#ff6bd6', 'Magenta'], ['#ff5f8f', 'Rosa'], ['#ff5a4d', 'Rojo'], ['#ff9a3c', 'Naranja'], ['#f2d14b', 'Amarillo'], ['#59e08a', 'Verde'], ['#eef1ff', 'Blanco']];
+  const deTono = h => { const f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (0.67 - 0.33 * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); };
+  function color(c, barra) { G.state.color = c; D.color(c); G.save(); document.querySelectorAll('.col').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === c)); const h = D.tono(c); if (!barra && h != null) $('v-col').value = h; $('v-col').style.setProperty('--c', c); if (G.sceneName === 'titulo') document.querySelectorAll('.skin').forEach(b => { b.dibujada = false; }); }
   function title() { G.paused = false; D.clear(); G.start('clasico', true); show('titulo'); paint(); }
   function paint() {
     const S = G.state;
@@ -28,7 +32,7 @@
   function pause(v) { if (!G.run || G.run.demo || G.run.over) return; G.paused = v; show(v ? 'pausa' : ''); if (v) for (const k in keys) keys[k] = false; }
 
   // figuras del menú, vivas
-  let skT = 0; function skinsAnim(dt) { skT += dt; document.querySelectorAll('.skin').forEach((b, i) => { if (b.classList.contains('no') && b.dibujada) return; b.dibujada = true; const x = b.querySelector('canvas').getContext('2d'), a = skT * 1.6 + i, on = b.classList.contains('on') ? 1 : 0.5; x.clearRect(0, 0, 96, 96); D.player(48, 56 + Math.sin(a * 2) * 3 * on, 23, b.dataset.s, skT + i, Math.cos(a) * 190 * on, Math.sin(a) * 90 * on, x, { blink: (skT + i * 0.7) % 3 < 0.1 }); }); }
+  let skT = 0; function skinsAnim(dt) { skT += dt; document.querySelectorAll('.skin').forEach((b, i) => { if (b.classList.contains('no') && b.dibujada) return; b.dibujada = true; const x = b.querySelector('canvas').getContext('2d'), a = skT * 1.6 + i, on = b.classList.contains('on') ? 1 : 0.5; x.clearRect(0, 0, 96, 96); D.player(48, 56 + Math.sin(a * 2) * 3 * on, b.dataset.s === 'bala' ? 18 : 23, b.dataset.s, skT + i, Math.cos(a) * 190 * on, Math.sin(a) * 90 * on, x, { blink: (skT + i * 0.7) % 3 < 0.1 }); }); }
   let cuenta = null; // el puntaje final sube contando
   let hs = ''; function hud(force) {
     const r = G.run; if (!r || r.demo) return; const b = Math.max(r.best0, r.score), h = r.score + '|' + b + '|' + r.echoes.length; if (h === hs && !force) return; hs = h;
@@ -72,6 +76,7 @@
     const b = e.target.closest('button'); if (!b) return; G.Sound.unlock(); G.Sound.click(); b.blur();
     if (b.dataset.m) { if (G.state.mode === b.dataset.m) return play(); G.state.mode = b.dataset.m; G.save(); paint(); }
     else if (b.dataset.s) { const k = G.SKINS.find(q => q.id === b.dataset.s); if (G.state.seen.includes(k.id)) { G.state.skin = k.id; G.save(); paint(); } else $('skin-t').textContent = skinText(k); }
+    else if (b.dataset.c) color(b.dataset.c);
     else if (b.dataset.a === 'luces') { G.state.luces = G.state.luces === false; G.save(); luces(); }
     else if (b.dataset.f) { G.state.foco = b.dataset.f; G.save(); ajustes(); } else if (b.dataset.a === 'musica') musica(); else if (b.dataset.a === 'listo') show(vuelve);
     else if (b.dataset.a === 'jugar') play(); else if (b.dataset.a === 'menu') title(); else if (b.dataset.a === 'seguir') pause(false);
@@ -79,6 +84,8 @@
   });
   for (const [id, k] of [['v-mus', 'music'], ['v-sfx', 'sfx']]) $(id).addEventListener('input', e => { G.state[k] = e.target.value / 100; G.Sound.volume(); G.save(); });
   for (const [id, k] of [['v-efe', 'efecto'], ['v-rea', 'reac']]) $(id).addEventListener('input', e => { G.state[k] = e.target.value / 100; G.save(); ajustes(); });
+
+  $('muestras').innerHTML = COLORES.map(([c, n]) => `<button class="col" data-c="${c}" style="background:${c}" title="${n}" aria-label="${n}"></button>`).join(''); $('v-col').addEventListener('input', e => color(deTono(+e.target.value), true));
 
   G.on('toma', () => { if (G.run.demo) return; hud(); if (G.state.games <= 3) { hint = G.run.taken === 1 ? 'Nació tu eco: repite tu camino. ¡No lo toques!' : G.run.taken === 2 ? 'Cada luz suma un eco. Caminos cortos, ecos fáciles' : ''; $('pista').textContent = hint; } });
   G.on('nace', d => { if (d.silent && !G.run.demo) hud(); }); G.on('casi', () => { if (!G.run.demo) slow = 0.13; });
@@ -99,7 +106,7 @@
   };
   function loop(t) { requestAnimationFrame(loop); const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t; if (!G.hold) G.tick(dt); }
 
-  G.load(); if (G.unlock().length) G.save(); D.init(cv);
+  G.load(); if (G.unlock().length) G.save(); D.init(cv); color(G.state.color);
   $('skins').addEventListener('pointerover', e => { const b = e.target.closest('.skin'); if (b) $('skin-t').textContent = skinText(G.SKINS.find(k => k.id === b.dataset.s)); });
   $('skins').addEventListener('pointerleave', () => { $('skin-t').textContent = skinText(G.SKINS.find(k => k.id === G.state.skin)); }); title(); luces(); for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { if (G.state.luces !== false && G.Oido.estado === 'oye') G.Oido.enciende(); }); requestAnimationFrame(loop);
 })();

@@ -2,9 +2,9 @@
 (function () {
   const G = window.G, K = G.K, W = K.W, H = K.H, TAU = Math.PI * 2;
   const FONT = '"Bahnschrift", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif';
-  const COL = G.COL = ['#ff5f8f', '#ff9a3c', '#b07bff', '#59e08a', '#ff6bd6', '#f2d14b', '#5f8dff', '#ff7a5c'];
+  const COL0 = ['#ff5f8f', '#ff9a3c', '#b07bff', '#59e08a', '#ff6bd6', '#f2d14b', '#5f8dff', '#ff7a5c'], COL = G.COL = COL0.slice();
   const LIGHT = G.LIGHT = { normal: '#ffe66b', hielo: '#8fe6ff', doble: '#ffb52e', olvido: '#c9a2ff' };
-  const ME = '#5fe0ff', INK = '#0b0f2a';
+  const INK = '#0b0f2a'; let ME = '#5fe0ff', alegre = 0; // ME: el color que escogió el jugador
   // fondo oscuro, fondo claro, acento: uno por etapa (cada 6 luces)
   const PAL = [['#0a0e2c', '#1b2560', '#6a86ff'], ['#140a30', '#351a66', '#a873ff'], ['#051d2a', '#0b4356', '#3fd9d3'], ['#210828', '#551649', '#ff6bc4'], ['#230b12', '#5c1f22', '#ff8a5c'], ['#051f1a', '#0c4a3a', '#4ff0a6']];
   const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.25 : 1;
@@ -42,7 +42,7 @@
   let onda = 0; G.on('golpe', d => { if (time - onda < 0.4 || G.paused) return; onda = time; wave(W / 2, H / 2, 0.55 * d.f * Math.min(1.7, fuerza) * calm); });
   const NAME = { hielo: 'CONGELADOS', doble: '+2', olvido: 'UN ECO MENOS' };
   G.on('toma', d => {
-    const k = LIGHT[d.type]; burst(d.x, d.y, k, 40, 560, 0.9, 7); burst(d.x, d.y, '#ffffff', 14, 300, 0.5, 5); ring(d.x, d.y, 150, k, 0.55, 9); ring(d.x, d.y, 80, '#ffffff', 0.35, 5);
+    alegre = time + 0.5; const k = LIGHT[d.type]; burst(d.x, d.y, k, 40, 560, 0.9, 7); burst(d.x, d.y, '#ffffff', 14, 300, 0.5, 5); ring(d.x, d.y, 150, k, 0.55, 9); ring(d.x, d.y, 80, '#ffffff', 0.35, 5);
     wave(d.x, d.y, 1.2); trauma = Math.max(trauma, 0.22); kick = 1; flash = 0.1; flashC = k; text(d.x, d.y - 52, NAME[d.type] || '+1', k, d.type === 'normal' ? 44 : 50, 0.95);
     if (d.type === 'hielo') for (const e of G.run.echoes) { const q = G.echoAt(e, e.t); burst(q.x, q.y, '#c8f4ff', 8, 190, 0.7, 5); }
   });
@@ -59,41 +59,87 @@
   });
   G.on('empieza', () => { D.clear(); intro = 0; });
 
+  // ---- color del jugador ----
+  const mezclas = {}; const mez = (a, b, k) => { const id = a + b + k; if (mezclas[id]) return mezclas[id]; const p = rgb(a), q = rgb(b); return (mezclas[id] = '#' + p.map((v, i) => Math.round(lerp(v, q[i], k)).toString(16).padStart(2, '0')).join('')); };
+  const tono = h => { const [r, g, b] = rgb(h).map(v => v / 255), M = Math.max(r, g, b), d = M - Math.min(r, g, b); return d < 0.12 ? null : (60 * (M === r ? (g - b) / d : M === g ? 2 + (b - r) / d : 4 + (r - g) / d) + 360) % 360; };
+  // el eco que se parezca a tu color cambia al celeste o al blanco, para que nunca te confundas con uno
+  D.color = h => {
+    if (h !== ME) { delete glows[ME]; for (const k in mezclas) delete mezclas[k]; } ME = h; const a = tono(h), lejos = k => { const b = tono(k); return a == null || b == null ? 180 : Math.abs((a - b + 540) % 360 - 180); }, libres = ['#5fe0ff', '#dfe5ff', '#b8c2ea'].filter(k => lejos(k) >= 28);
+    COL0.forEach((k, i) => { COL[i] = lejos(k) < 28 ? libres.shift() || '#dfe5ff' : k; });
+  };
+  D.tono = tono;
+
+  // ---- ojos: sin blanco ni pupila. Son trazos que cambian de forma con la emoción y dejan su propio eco ----
+  const OSCURA = ['anillo', 'robot', 'astronauta'];
+  function trazo(q, r, s, m, skin, w) {
+    const h = r * (skin === 'fantasma' ? 0.42 : 0.37); q.beginPath();
+    if (m === 'cierra') { q.roundRect(-r * 0.19, -r * 0.045, r * 0.38, r * 0.1, r * 0.05); return q.fill(); }
+    if (m === 'feliz') { q.lineWidth = r * 0.14; q.lineCap = 'round'; q.arc(0, r * 0.12, r * 0.19, Math.PI * 1.08, Math.PI * 1.92); return q.stroke(); }
+    if (m === 'susto') { q.lineWidth = r * 0.12; q.arc(0, 0, r * 0.2, 0, TAU); return q.stroke(); }
+    if (m === 'furia' || skin === 'bala' || skin === 'ninja') { const f = m === 'furia' ? 1 : 0.7, a = r * 0.23; q.moveTo(s * a, -h * 0.8 * f); q.lineTo(-s * a, -h * 0.12 * f); q.quadraticCurveTo(-s * a * 0.8, h * 0.72, 0, h * 0.72); q.quadraticCurveTo(s * a, h * 0.72, s * a, -h * 0.8 * f); q.closePath(); return q.fill(); }
+    if (skin === 'gato') { q.moveTo(0, -h * 1.15); q.quadraticCurveTo(w * 1.75, 0, 0, h * 1.15); q.quadraticCurveTo(-w * 1.75, 0, 0, -h * 1.15); return q.fill(); }
+    if (skin === 'robot') { for (const y of [-0.3, -0.07, 0.16]) q.rect(-r * 0.17, y * r, r * 0.34, r * 0.16); return q.fill(); }
+    q.roundRect(-w, -h, w * 2, h * 2, w); q.fill();
+  }
+  function ojos(q, r, lx, ly, col, m, blink, skin) {
+    q.save(); q.fillStyle = q.strokeStyle = col; const g = q.globalAlpha, ang = skin === 'bala' ? 0.8 : 1, forma = blink ? 'cierra' : m;
+    for (const eco of [1, 0]) for (const s of [-1, 1]) {
+      const lado = 1 - 0.32 * Math.max(0, s * lx); q.save(); q.globalAlpha = g * (eco ? 0.26 : 1);
+      q.translate((lx * 0.36 + s * 0.33 * ang * (1 - 0.12 * Math.abs(lx)) - (eco ? lx * 0.2 : 0)) * r, (ly * 0.3 - (eco ? ly * 0.2 : 0)) * r); q.rotate(lx * 0.12); q.scale(lado, 1); trazo(q, r, s, forma, skin, r * 0.145); q.restore();
+    }
+    if (skin === 'fantasma' && !blink) { q.beginPath(); q.ellipse(lx * r * 0.36, ly * r * 0.3 + r * 0.6, r * 0.11, r * (m === 'susto' ? 0.18 : 0.1), 0, 0, TAU); q.fill(); }
+    q.restore();
+  }
+  // la skin Ojo: un iris de luz con rayos que se abre y se cierra
+  function iris(q, r, lx, ly, B, m, blink, t) {
+    const X = lx * r * 0.3, Y = ly * r * 0.3, z = blink ? 0.1 : 1, p = m === 'susto' ? 0.13 : m === 'feliz' ? 0.34 : 0.23; q.save(); q.translate(X, Y); q.scale(1, z);
+    q.beginPath(); q.arc(0, 0, r * 0.62, 0, TAU); q.fillStyle = INK; q.fill(); q.lineCap = 'round'; q.lineWidth = r * 0.075; q.strokeStyle = B; q.beginPath(); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU + t * 0.5, l = r * (i % 2 ? 0.5 : 0.44); q.moveTo(Math.cos(a) * r * (p + 0.09), Math.sin(a) * r * (p + 0.09)); q.lineTo(Math.cos(a) * l, Math.sin(a) * l); } q.stroke();
+    q.beginPath(); q.arc(0, 0, r * p, 0, TAU); q.fillStyle = mez(B, '#ffffff', 0.72); q.fill(); q.restore();
+  }
+
+  // Bala: punta afilada, camisa de tu color, casquillo de latón y fuego atrás
+  function bala(q, r, B, t, sp) {
+    const y = r * 0.8, f = r * (0.35 + 0.75 * sp) * (1 + 0.18 * Math.sin(t * 41));
+    for (const [k, col] of [[1, '#ff8a3c'], [0.6, '#fff0b0']]) { q.beginPath(); q.moveTo(-r * 1.2, -y * 0.62 * k); q.quadraticCurveTo(-r * 1.5 - f * 0.4 * k, -y * 0.5 * k, -r * 1.3 - f * k, Math.sin(t * 33) * r * 0.08); q.quadraticCurveTo(-r * 1.5 - f * 0.4 * k, y * 0.5 * k, -r * 1.2, y * 0.62 * k); q.closePath(); q.fillStyle = col; q.fill(); }
+    q.lineCap = 'round'; q.lineWidth = r * 0.09; q.strokeStyle = mez(B, '#ffffff', 0.5); const g = q.globalAlpha; for (const s of [-1, 1]) { const a = (t * 3.2 + (s > 0 ? 0.5 : 0)) % 1; q.globalAlpha = g * sp * (1 - a) * 0.8; q.beginPath(); q.moveTo(r * (0.7 - a * 2), s * r * 1.08); q.lineTo(r * (0.1 - a * 2.2), s * r * 1.12); q.stroke(); } q.globalAlpha = g; // aire que corta
+    const forma = () => { q.beginPath(); q.moveTo(-r * 0.75, -y); q.lineTo(r * 0.3, -y); q.bezierCurveTo(r * 1.0, -y * 0.92, r * 1.5, -y * 0.42, r * 1.72, 0); q.bezierCurveTo(r * 1.5, y * 0.42, r * 1.0, y * 0.92, r * 0.3, y); q.lineTo(-r * 0.75, y); q.closePath(); };
+    forma(); q.fillStyle = B; q.fill(); q.save(); q.clip();
+    q.fillStyle = mez(B, INK, 0.38); q.fillRect(-r, y * 0.52, r * 3, y); q.fillStyle = mez(B, '#ffffff', 0.55); q.fillRect(-r, -y * 0.74, r * 3, y * 0.2);
+    q.beginPath(); q.moveTo(r * 1.22, -y); q.quadraticCurveTo(r * 1.08, 0, r * 1.22, y); q.lineTo(r * 2, y); q.lineTo(r * 2, -y); q.closePath(); q.fillStyle = mez(B, '#ffffff', 0.78); q.fill(); q.restore();
+    // casquillo: tres tonos de latón, ranura y borde
+    for (const [a, h, col] of [[-1, 2, '#e0a83a'], [-0.74, 0.3, '#ffe9a0'], [0.5, 0.5, '#a06c1c']]) { q.fillStyle = col; q.fillRect(-r * 1.12, y * a, r * 0.52, y * h); }
+    q.fillStyle = '#6d4712'; q.fillRect(-r * 1.0, -y, r * 0.1, y * 2); q.beginPath(); q.roundRect(-r * 1.28, -y * 1.1, r * 0.2, y * 2.2, r * 0.06); q.fillStyle = '#f0bf55'; q.fill();
+  }
+
   // ---- personaje: cuerpo, estirón y ojos ----
   // o: { col, eyes: 'normal'|'furia'|'susto'|'frio', lx, ly (hacia dónde mira), blink }
   D.player = (x, y, r, skin, t, vx, vy, cc, o) => {
     const q = cc || c; o = o || {}; vx = vx || 0; vy = vy || 0; const sp = Math.min(1, Math.hypot(vx, vy) / K.SPEED), an = Math.atan2(vy, vx), B = o.col || ME, br = 1 + Math.sin(t * 4) * 0.025 * (1 - sp);
-    q.save(); q.translate(x, y); q.save(); q.lineJoin = 'round'; q.rotate(an); q.scale((1 + 0.24 * sp) * br, (1 - 0.15 * sp) / br); if (skin !== 'cometa') q.rotate(-an);
+    q.save(); q.translate(x, y); q.save(); q.lineJoin = 'round'; q.rotate(an); q.scale((1 + 0.24 * sp) * br, (1 - 0.15 * sp) / br); if (skin !== 'cometa' && skin !== 'bala') q.rotate(-an);
     const fill = k => { q.fillStyle = k; q.fill(); };
     q.beginPath();
     if (skin === 'anillo') { q.arc(0, 0, r * 0.86, 0, TAU); q.lineWidth = r * 0.36; q.strokeStyle = B; q.stroke(); q.beginPath(); q.arc(0, 0, r * 0.7, 0, TAU); fill(INK); q.save(); q.rotate(t * 2.4); q.beginPath(); q.arc(0, 0, r * 1.32, 0, 1.5); q.moveTo(-r * 1.32, 0); q.arc(0, 0, r * 1.32, Math.PI, Math.PI + 1.5); q.lineWidth = r * 0.13; q.stroke(); q.restore(); }
     else if (skin === 'cubo') { q.rotate(Math.sin(t * 2) * 0.16 + vx / 1600); const z = r * 0.92, k = r * 0.34; q.moveTo(-z + k, -z); q.arcTo(z, -z, z, z, k); q.arcTo(z, z, -z, z, k); q.arcTo(-z, z, -z, -z, k); q.arcTo(-z, -z, z, -z, k); q.closePath(); fill(B); }
     else if (skin === 'cometa') { q.moveTo(r * 1.1, 0); q.bezierCurveTo(r * 0.9, r * 1.2, -r * 0.5, r * 1.05, -r * 1.9, Math.sin(t * 11) * r * 0.25); q.bezierCurveTo(-r * 0.5, -r * 1.05, r * 0.9, -r * 1.2, r * 1.1, 0); fill(B); }
+    else if (skin === 'bala') { if (vx < 0) q.scale(1, -1); bala(q, r, B, t, sp); }
     else if (skin === 'estrella') { q.save(); q.rotate(t * 0.9); for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU, k = r * (1.06 + 0.24 * Math.cos(a * 5)); q.lineTo(Math.cos(a) * k, Math.sin(a) * k); } q.closePath(); fill(B); q.restore(); }
-    else if (skin === 'gato') { for (const s of [-1, 1]) { q.beginPath(); q.moveTo(s * r * 0.95, -r * 0.25); q.lineTo(s * r * 0.86, -r * 1.42); q.lineTo(s * r * 0.18, -r * 0.88); q.closePath(); fill(B); q.beginPath(); q.moveTo(s * r * 0.8, -r * 0.6); q.lineTo(s * r * 0.75, -r * 1.12); q.lineTo(s * r * 0.4, -r * 0.84); q.closePath(); fill('#ff9ad0'); } q.beginPath(); q.arc(0, 0, r, 0, TAU); fill(B); q.strokeStyle = '#e8fbff'; q.lineWidth = r * 0.08; q.beginPath(); for (const s of [-1, 1]) for (const k of [-0.1, 0.16]) { q.moveTo(s * r * 0.72, r * (0.42 + k * 0.4)); q.lineTo(s * r * 1.45, r * (0.38 + k * 1.5)); } q.stroke(); }
-    else if (skin === 'flor') { q.save(); q.rotate(t * 0.8); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; q.beginPath(); q.arc(Math.cos(a) * r * 0.92, Math.sin(a) * r * 0.92, r * 0.5, 0, TAU); fill(i % 2 ? '#d9f7ff' : '#ffffff'); } q.restore(); q.beginPath(); q.arc(0, 0, r * 0.88, 0, TAU); fill(B); }
-    else if (skin === 'robot') { q.strokeStyle = '#d9f7ff'; q.lineWidth = r * 0.16; q.beginPath(); q.moveTo(0, -r * 0.8); q.lineTo(-vx / 1500 * r, -r * 1.4); q.stroke(); q.beginPath(); q.arc(-vx / 1500 * r, -r * 1.48, r * 0.22, 0, TAU); fill(Math.sin(t * 6) > 0 ? '#ffe66b' : '#ff5f6f'); q.beginPath(); q.rect(-r * 1.22, -r * 0.32, r * 2.44, r * 0.64); fill('#d9f7ff'); q.beginPath(); q.roundRect(-r * 0.98, -r * 0.88, r * 1.96, r * 1.8, r * 0.3); fill(B); q.beginPath(); q.roundRect(-r * 0.76, -r * 0.5, r * 1.52, r * 0.94, r * 0.24); fill(INK); q.beginPath(); for (let i = -1; i <= 1; i++) q.rect(i * r * 0.36 - r * 0.12, r * 0.6, r * 0.24, r * 0.13); fill(INK); }
-    else if (skin === 'pez') { const d = vx < -1 ? -1 : 1; q.save(); q.scale(d, 1); q.beginPath(); q.moveTo(-r * 0.7, 0); q.lineTo(-r * 1.75, -r * 0.75 + Math.sin(t * 14) * r * 0.3); q.quadraticCurveTo(-r * 1.35, 0, -r * 1.75, r * 0.75 + Math.sin(t * 14) * r * 0.3); q.closePath(); fill('#ffb52e'); q.beginPath(); q.moveTo(-r * 0.5, -r * 0.7); q.quadraticCurveTo(-r * 0.3, -r * 1.5, r * 0.4, -r * 0.8); q.closePath(); fill('#ffb52e'); q.beginPath(); q.ellipse(0, 0, r * 1.08, r * 0.92, 0, 0, TAU); fill(B); q.beginPath(); q.ellipse(-r * 0.62, r * 0.12, r * 0.13, r * 0.52, 0.12, 0, TAU); fill('#d9f7ff'); q.restore(); }
-    else if (skin === 'fantasma') { q.moveTo(-r * 0.95, r * 0.9); q.lineTo(-r * 0.95, -r * 0.1); q.arc(0, -r * 0.1, r * 0.95, Math.PI, TAU); q.lineTo(r * 0.95, r * 0.9); for (let i = 0; i <= 12; i++) { const a = i / 12; q.lineTo(r * 0.95 - a * r * 1.9, r * (1 + 0.2 * Math.cos(a * TAU * 3 + t * 7))); } q.closePath(); fill('#d5f6ff'); }
-    else if (skin === 'planeta') { q.lineWidth = r * 0.24; q.strokeStyle = '#ffd25e'; q.save(); q.rotate(-0.35); q.beginPath(); q.ellipse(0, 0, r * 1.62, r * 0.5, 0, Math.PI, TAU); q.stroke(); q.restore(); q.beginPath(); q.arc(0, 0, r * 0.98, 0, TAU); fill(B); q.save(); q.clip(); q.rotate(-0.35); q.beginPath(); q.rect(-r * 1.2, -r * 0.78, r * 2.4, r * 0.2); q.rect(-r * 1.2, r * 0.66, r * 2.4, r * 0.16); fill('#a8efff'); q.restore(); q.save(); q.rotate(-0.35); q.beginPath(); q.ellipse(0, r * 0.12, r * 1.62, r * 0.5, 0, 0.05, Math.PI - 0.05); q.stroke(); q.restore(); }
-    else if (skin === 'gema') { const P = [[-0.62, -0.95], [0.62, -0.95], [1.15, -0.3], [0, 1.25], [-1.15, -0.3]]; for (const v of P) q.lineTo(v[0] * r, v[1] * r); q.closePath(); fill(B); q.beginPath(); q.moveTo(-r * 0.62, -r * 0.95); q.lineTo(r * 0.62, -r * 0.95); q.lineTo(r * 0.42, -r * 0.45); q.lineTo(-r * 0.42, -r * 0.45); q.closePath(); fill('#c9f6ff'); q.beginPath(); q.moveTo(r * 1.15, -r * 0.3); q.lineTo(0, r * 1.25); q.lineTo(r * 0.45, r * 0.1); q.closePath(); fill('#2fb4e0'); const k = (t * 0.5) % 1; if (k < 0.35) { const z = Math.sin(k / 0.35 * Math.PI) * r * 0.42; q.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, m = i % 2 ? z * 0.22 : z; q.lineTo(r * 0.72 + Math.cos(a) * m, -r * 0.82 + Math.sin(a) * m); } q.closePath(); fill('#ffffff'); } }
+    else if (skin === 'gato') { for (const s of [-1, 1]) { q.beginPath(); q.moveTo(s * r * 0.95, -r * 0.25); q.lineTo(s * r * 0.86, -r * 1.42); q.lineTo(s * r * 0.18, -r * 0.88); q.closePath(); fill(B); q.beginPath(); q.moveTo(s * r * 0.8, -r * 0.6); q.lineTo(s * r * 0.75, -r * 1.12); q.lineTo(s * r * 0.4, -r * 0.84); q.closePath(); fill('#ff9ad0'); } q.beginPath(); q.arc(0, 0, r, 0, TAU); fill(B); q.strokeStyle = mez(B, '#ffffff', 0.85); q.lineWidth = r * 0.08; q.beginPath(); for (const s of [-1, 1]) for (const k of [-0.1, 0.16]) { q.moveTo(s * r * 0.72, r * (0.42 + k * 0.4)); q.lineTo(s * r * 1.45, r * (0.38 + k * 1.5)); } q.stroke(); }
+    else if (skin === 'flor') { q.save(); q.rotate(t * 0.8); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; q.beginPath(); q.arc(Math.cos(a) * r * 0.92, Math.sin(a) * r * 0.92, r * 0.5, 0, TAU); fill(i % 2 ? mez(B, '#ffffff', 0.76) : '#ffffff'); } q.restore(); q.beginPath(); q.arc(0, 0, r * 0.88, 0, TAU); fill(B); }
+    else if (skin === 'robot') { q.strokeStyle = mez(B, '#ffffff', 0.76); q.lineWidth = r * 0.16; q.beginPath(); q.moveTo(0, -r * 0.8); q.lineTo(-vx / 1500 * r, -r * 1.4); q.stroke(); q.beginPath(); q.arc(-vx / 1500 * r, -r * 1.48, r * 0.22, 0, TAU); fill(Math.sin(t * 6) > 0 ? '#ffe66b' : '#ff5f6f'); q.beginPath(); q.rect(-r * 1.22, -r * 0.32, r * 2.44, r * 0.64); fill(mez(B, '#ffffff', 0.76)); q.beginPath(); q.roundRect(-r * 0.98, -r * 0.88, r * 1.96, r * 1.8, r * 0.3); fill(B); q.beginPath(); q.roundRect(-r * 0.76, -r * 0.5, r * 1.52, r * 0.94, r * 0.24); fill(INK); q.beginPath(); for (let i = -1; i <= 1; i++) q.rect(i * r * 0.36 - r * 0.12, r * 0.6, r * 0.24, r * 0.13); fill(INK); }
+    else if (skin === 'pez') { const d = vx < -1 ? -1 : 1; q.save(); q.scale(d, 1); q.beginPath(); q.moveTo(-r * 0.7, 0); q.lineTo(-r * 1.75, -r * 0.75 + Math.sin(t * 14) * r * 0.3); q.quadraticCurveTo(-r * 1.35, 0, -r * 1.75, r * 0.75 + Math.sin(t * 14) * r * 0.3); q.closePath(); fill('#ffb52e'); q.beginPath(); q.moveTo(-r * 0.5, -r * 0.7); q.quadraticCurveTo(-r * 0.3, -r * 1.5, r * 0.4, -r * 0.8); q.closePath(); fill('#ffb52e'); q.beginPath(); q.ellipse(0, 0, r * 1.08, r * 0.92, 0, 0, TAU); fill(B); q.beginPath(); q.ellipse(-r * 0.62, r * 0.12, r * 0.13, r * 0.52, 0.12, 0, TAU); fill(mez(B, '#ffffff', 0.76)); q.restore(); }
+    else if (skin === 'fantasma') { q.moveTo(-r * 0.95, r * 0.9); q.lineTo(-r * 0.95, -r * 0.1); q.arc(0, -r * 0.1, r * 0.95, Math.PI, TAU); q.lineTo(r * 0.95, r * 0.9); for (let i = 0; i <= 12; i++) { const a = i / 12; q.lineTo(r * 0.95 - a * r * 1.9, r * (1 + 0.2 * Math.cos(a * TAU * 3 + t * 7))); } q.closePath(); fill(mez(B, '#ffffff', 0.72)); }
+    else if (skin === 'planeta') { q.lineWidth = r * 0.24; q.strokeStyle = '#ffd25e'; q.save(); q.rotate(-0.35); q.beginPath(); q.ellipse(0, 0, r * 1.62, r * 0.5, 0, Math.PI, TAU); q.stroke(); q.restore(); q.beginPath(); q.arc(0, 0, r * 0.98, 0, TAU); fill(B); q.save(); q.clip(); q.rotate(-0.35); q.beginPath(); q.rect(-r * 1.2, -r * 0.78, r * 2.4, r * 0.2); q.rect(-r * 1.2, r * 0.66, r * 2.4, r * 0.16); fill(mez(B, '#ffffff', 0.45)); q.restore(); q.save(); q.rotate(-0.35); q.beginPath(); q.ellipse(0, r * 0.12, r * 1.62, r * 0.5, 0, 0.05, Math.PI - 0.05); q.stroke(); q.restore(); }
+    else if (skin === 'gema') { const P = [[-0.62, -0.95], [0.62, -0.95], [1.15, -0.3], [0, 1.25], [-1.15, -0.3]]; for (const v of P) q.lineTo(v[0] * r, v[1] * r); q.closePath(); fill(B); q.beginPath(); q.moveTo(-r * 0.62, -r * 0.95); q.lineTo(r * 0.62, -r * 0.95); q.lineTo(r * 0.42, -r * 0.45); q.lineTo(-r * 0.42, -r * 0.45); q.closePath(); fill(mez(B, '#ffffff', 0.66)); q.beginPath(); q.moveTo(r * 1.15, -r * 0.3); q.lineTo(0, r * 1.25); q.lineTo(r * 0.45, r * 0.1); q.closePath(); fill(mez(B, INK, 0.26)); const k = (t * 0.5) % 1; if (k < 0.35) { const z = Math.sin(k / 0.35 * Math.PI) * r * 0.42; q.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, m = i % 2 ? z * 0.22 : z; q.lineTo(r * 0.72 + Math.cos(a) * m, -r * 0.82 + Math.sin(a) * m); } q.closePath(); fill('#ffffff'); } }
     else if (skin === 'ninja') { const bx = -vx / K.SPEED, by = -vy / K.SPEED; q.lineWidth = r * 0.24; q.lineCap = 'round'; q.strokeStyle = '#ff5f6f'; for (const s of [-1, 1]) { q.beginPath(); q.moveTo(bx * r * 0.8 + r * 0.5 * (sp < 0.1 ? 1 : 0), by * r * 0.7 - r * 0.1); q.quadraticCurveTo(bx * r * 1.5 + r * 0.9 * (1 - sp), by * r * 1.4 + s * r * 0.3, bx * r * 2.1 + r * 1.35 * (1 - sp), by * r * 2 + s * r * 0.35 + Math.sin(t * 12 + s) * r * 0.25); q.stroke(); } q.beginPath(); q.arc(0, 0, r, 0, TAU); fill('#23346e'); q.lineWidth = r * 0.14; q.strokeStyle = B; q.stroke(); q.save(); q.clip(); q.beginPath(); q.rect(-r * 1.1, -r * 0.62, r * 2.2, r * 0.2); fill('#ff5f6f'); q.beginPath(); q.rect(-r * 1.1, -r * 0.42, r * 2.2, r * 0.84); fill(B); q.restore(); }
-    else if (skin === 'llama') { for (const [z, k] of [[1, '#3f8dff'], [0.86, B], [0.55, '#d9f7ff']]) { const w = Math.sin(t * 13) * r * 0.16 * z, y0 = r * (1 - z) * 0.75; q.beginPath(); q.moveTo(w - vx / 900 * r, y0 - r * 1.75 * z); q.bezierCurveTo(r * 0.35 * z, y0 - r * 0.9 * z, r * 1.08 * z, y0 - r * 0.55 * z, r * 1.02 * z, y0 + r * 0.12 * z); q.arc(0, y0 + r * 0.05 * z, r * 1.02 * z, 0, Math.PI); q.bezierCurveTo(-r * 1.02 * z, y0 - r * 0.45 * z, -r * 0.62 * z, y0 - r * 0.6 * z, -r * 0.55 * z, y0 - r * (1.15 + 0.12 * Math.sin(t * 17)) * z); q.quadraticCurveTo(-r * 0.2 * z, y0 - r * 0.95 * z, w - vx / 900 * r, y0 - r * 1.75 * z); q.closePath(); fill(k); } }
+    else if (skin === 'llama') { for (const [z, k] of [[1, mez(B, '#2a3cff', 0.45)], [0.86, B], [0.55, mez(B, '#ffffff', 0.76)]]) { const w = Math.sin(t * 13) * r * 0.16 * z, y0 = r * (1 - z) * 0.75; q.beginPath(); q.moveTo(w - vx / 900 * r, y0 - r * 1.75 * z); q.bezierCurveTo(r * 0.35 * z, y0 - r * 0.9 * z, r * 1.08 * z, y0 - r * 0.55 * z, r * 1.02 * z, y0 + r * 0.12 * z); q.arc(0, y0 + r * 0.05 * z, r * 1.02 * z, 0, Math.PI); q.bezierCurveTo(-r * 1.02 * z, y0 - r * 0.45 * z, -r * 0.62 * z, y0 - r * 0.6 * z, -r * 0.55 * z, y0 - r * (1.15 + 0.12 * Math.sin(t * 17)) * z); q.quadraticCurveTo(-r * 0.2 * z, y0 - r * 0.95 * z, w - vx / 900 * r, y0 - r * 1.75 * z); q.closePath(); fill(k); } }
     else if (skin === 'astronauta') { q.beginPath(); q.roundRect(-r * 1.28, -r * 0.3, r * 2.56, r * 0.75, r * 0.2); fill('#8fa4d8'); q.beginPath(); q.arc(0, 0, r * 1.08, 0, TAU); fill('#ffffff'); q.beginPath(); q.roundRect(-r * 0.84, -r * 0.6, r * 1.68, r * 1.16, r * 0.5); fill('#134a78'); q.lineWidth = r * 0.12; q.strokeStyle = B; q.stroke(); q.beginPath(); q.arc(r * 0.72, -r * 1.02, r * 0.17, 0, TAU); fill(Math.sin(t * 5) > 0 ? '#ff5f6f' : '#ffb0b8'); }
     else if (skin === 'sol') { q.save(); q.rotate(t * 0.7); for (let i = 0; i < 10; i++) { q.rotate(TAU / 10); const L = r * (i % 2 ? 1.75 : 1.5) + Math.sin(t * 6 + i) * r * 0.08; q.beginPath(); q.moveTo(-r * 0.26, -r * 0.9); q.lineTo(0, -L); q.lineTo(r * 0.26, -r * 0.9); q.closePath(); fill(i % 2 ? '#ffe66b' : '#ffb52e'); } q.restore(); q.beginPath(); q.arc(0, 0, r, 0, TAU); fill(B); q.lineWidth = r * 0.12; q.strokeStyle = '#fff3b0'; q.stroke(); }
-    else { q.arc(0, 0, r, 0, TAU); fill(skin === 'ojo' ? '#ffffff' : B); }
-    if (!['anillo', 'ojo', 'robot', 'gema', 'ninja', 'llama', 'fantasma', 'astronauta'].includes(skin)) { q.beginPath(); q.ellipse(-r * 0.3, -r * 0.5, r * 0.34, r * 0.17, -0.5, 0, TAU); fill('rgba(255,255,255,.75)'); }
+    else { q.arc(0, 0, r, 0, TAU); fill(B); }
+    if (!['anillo', 'ojo', 'bala', 'robot', 'gema', 'ninja', 'llama', 'fantasma', 'astronauta'].includes(skin)) { q.beginPath(); q.ellipse(-r * 0.3, -r * 0.5, r * 0.34, r * 0.17, -0.5, 0, TAU); fill('rgba(255,255,255,.75)'); }
     q.restore();
     if (skin === 'corona') { q.save(); q.translate(-vx / 260, -r * 0.82 + Math.abs(Math.sin(t * 5)) * -1.5); q.rotate(-vx / 2600); q.beginPath(); q.moveTo(-r * 0.75, 0); q.lineTo(-r * 0.9, -r * 0.9); q.lineTo(-r * 0.38, -r * 0.42); q.lineTo(0, -r * 1.1); q.lineTo(r * 0.38, -r * 0.42); q.lineTo(r * 0.9, -r * 0.9); q.lineTo(r * 0.75, 0); q.closePath(); fill('#ffe66b'); q.restore(); }
-    // ojos
-    let lx = o.lx != null ? o.lx : sp * Math.cos(an), ly = o.ly != null ? o.ly : sp * Math.sin(an); const m = o.eyes || 'normal', bl = o.blink ? 0.12 : 1;
-    if (skin === 'ojo') { q.beginPath(); q.ellipse(lx * r * 0.36, ly * r * 0.36, r * 0.52, r * 0.52 * bl, 0, 0, TAU); fill(B === ME ? '#1f9fd0' : B); q.beginPath(); q.ellipse(lx * r * 0.46, ly * r * 0.46, r * 0.27, r * 0.27 * bl, 0, 0, TAU); fill(INK); q.beginPath(); q.arc(lx * r * 0.3 - r * 0.15, ly * r * 0.3 - r * 0.2, r * 0.12, 0, TAU); fill('#fff'); }
-    else for (const s of [-1, 1]) {
-      const ex = lx * r * 0.34 + s * r * 0.33, ey = ly * r * 0.3 - r * 0.02, big = m === 'susto' ? 1.28 : 1;
-      q.beginPath(); q.ellipse(ex, ey, r * 0.25 * big, r * 0.34 * big * bl, 0, 0, TAU); fill('#ffffff');
-      q.beginPath(); q.ellipse(ex + lx * r * 0.09, ey + ly * r * 0.12, r * (m === 'susto' ? 0.1 : 0.15), r * (m === 'susto' ? 0.12 : 0.2) * bl, 0, 0, TAU); fill(INK);
-      if (m === 'furia') { q.save(); q.translate(ex, ey - r * 0.3); q.rotate(s * -0.42); q.beginPath(); q.rect(-r * 0.36, -r * 0.2, r * 0.72, r * 0.27); fill(B); q.restore(); }
-    }
+    let lx = o.lx != null ? o.lx : sp * Math.cos(an), ly = o.ly != null ? o.ly : sp * Math.sin(an); const m = o.eyes || 'normal';
+    if (skin === 'ojo') iris(q, r, lx, ly, B, m, o.blink, t); else ojos(q, r, lx, ly, OSCURA.includes(skin) ? mez(B, '#ffffff', 0.72) : INK, m, o.blink, skin);
     q.restore();
   };
 
@@ -144,7 +190,7 @@
   // caminos punteados: se pintan una vez y solo se rehacen cuando cambia algún eco
   const baked = document.createElement('canvas'), bx = baked.getContext('2d'); let bakedKey = '';
   function trails(run, n) {
-    const m = S * D.dpr, w = Math.max(1, Math.round(W * m)), h = Math.max(1, Math.round(H * m)); let key = w + 'x' + h; for (const e of run.echoes) key += '|' + e.id + ':' + Math.min(10, Math.floor(e.age / K.BIRTH * 10));
+    const m = S * D.dpr, w = Math.max(1, Math.round(W * m)), h = Math.max(1, Math.round(H * m)); let key = w + 'x' + h + ME; for (const e of run.echoes) key += '|' + e.id + ':' + Math.min(10, Math.floor(e.age / K.BIRTH * 10));
     if (run !== trails.run || key !== bakedKey) { trails.run = run; bakedKey = key; if (baked.width !== w || baked.height !== h) { baked.width = w; baked.height = h; } bx.setTransform(1, 0, 0, 1, 0, 0); bx.clearRect(0, 0, w, h); bx.setTransform(w / W, 0, 0, h / H, 0, 0); bx.lineCap = 'round'; bx.setLineDash([1, 16]); bx.lineWidth = 5; for (const e of run.echoes) { bx.globalAlpha = Math.max(0.14, 0.5 - n * 0.022) * Math.min(1, e.age / K.BIRTH); bx.strokeStyle = COL[e.c]; bx.stroke(pathOf(e)); } }
     c.drawImage(baked, 0, 0, W, H);
   }
@@ -251,7 +297,7 @@
     }
     if (!run.over) {
       const l = run.light, dx = tense > 0.2 ? nx - x : l.x - x, dy = tense > 0.2 ? ny - y : l.y - y, d = Math.hypot(dx, dy) || 1;
-      D.player(x, y, K.R * (demo ? 1 : back(Math.min(1, intro * 1.4))), demo ? 'orbe' : G.state.skin, time, p.vx, p.vy, c, { lx: dx / d * 0.9, ly: dy / d * 0.9, eyes: tense > 0.35 ? 'susto' : 'normal', blink: time % 3.4 < 0.1 || (time + 0.25) % 6.8 < 0.09 });
+      D.player(x, y, K.R * (demo ? 1 : back(Math.min(1, intro * 1.4))), demo ? 'orbe' : G.state.skin, time, p.vx, p.vy, c, { lx: dx / d * 0.9, ly: dy / d * 0.9, eyes: tense > 0.35 ? 'susto' : time < alegre ? 'feliz' : 'normal', blink: time > alegre && time % 3.4 < 0.1 || (time + 0.25) % 6.8 < 0.09 });
       // chispas al rozar la pared
       const hitW = (p.x <= K.R + 0.1 || p.x >= W - K.R - 0.1 || p.y <= K.R + 0.1 || p.y >= H - K.R - 0.1); if (hitW && Math.hypot(p.vx, p.vy) > 180 && Math.random() < dt * 40) burst(clamp(x + (p.x < 40 ? -K.R : p.x > W - 40 ? K.R : 0), 2, W - 2), clamp(y + (p.y < 40 ? -K.R : p.y > H - 40 ? K.R : 0), 2, H - 2), ME, 2, 160, 0.4, 4); if (hitW && !run.wasW) walls.push({ x, y, a: 0 }); run.wasW = hitW;
     } else tail.length = 0;

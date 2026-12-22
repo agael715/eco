@@ -24,7 +24,7 @@ button:focus-visible { outline: 3px solid var(--luz); outline-offset: 3px; }
 .gran { padding: 15px 54px 13px; font-size: 27px; font-weight: 700; color: #06202b; background: var(--cian); border-radius: 12px; } .gran:hover { background: #9aedff; } .gran:active { transform: translateY(2px); }
 .sec { padding: 11px 24px; font-weight: 600; border: 2px solid #46528f; border-radius: 12px; background: #161c3a; } .sec:hover { border-color: var(--cian); }
 .fila { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; }
-#skins { display: grid; grid-template-columns: repeat(9, 58px); gap: 5px; } .skin { padding: 0; width: 58px; height: 58px; border-radius: 10px; border: 2px solid transparent; } .skin canvas { width: 100%; height: 100%; display: block; } .skin.on { border-color: var(--cian); } .skin.no canvas { opacity: .22; filter: grayscale(1); } .skin:hover { background: #1c2448; }
+#skins { display: grid; grid-template-columns: repeat(10, 58px); gap: 5px; } .skin { padding: 0; width: 58px; height: 58px; border-radius: 10px; border: 2px solid transparent; } .skin canvas { width: 100%; height: 100%; display: block; } .skin.on { border-color: var(--cian); } .skin.no canvas { opacity: .22; filter: grayscale(1); } .skin:hover { background: #1c2448; }
 #skin-t { color: var(--suave); font-size: 15px; }
 .teclas { color: var(--suave); font-size: 15px; } #ver { position: absolute; right: 18px; bottom: 12px; color: #7a84b8; font-size: 14px; }
 #final h2 { font-size: 34px; font-weight: 700; } #final.record h2 { color: var(--luz); }
@@ -34,6 +34,10 @@ button:focus-visible { outline: 3px solid var(--luz); outline-offset: 3px; }
 .vol { display: grid; grid-template-columns: auto 220px; gap: 12px 18px; align-items: center; text-align: right; } input[type=range] { accent-color: var(--cian); width: 100%; }
 @media (max-height: 760px) { .pant { gap: 11px; } .modo { padding: 9px 14px; } .modo span { min-height: 0; } h1 { font-size: 100px; } }
 @media (prefers-reduced-motion: reduce) { #hud .pum b { animation: none; } }
+
+#colores { display: flex; align-items: center; gap: 14px; color: var(--suave); font-size: 15px; } #muestras { display: flex; gap: 7px; }
+.col { width: 26px; height: 26px; border-radius: 50%; border: 3px solid #0b0f2a; box-shadow: 0 0 0 2px transparent; transition: transform .16s, box-shadow .16s; } .col:hover { transform: scale(1.18); } .col[aria-pressed=true] { box-shadow: 0 0 0 2px #fff; }
+#v-col { appearance: none; width: 170px; height: 12px; border-radius: 6px; cursor: pointer; background: linear-gradient(90deg, #ff5757, #ffff57, #57ff57, #57ffff, #5757ff, #ff57ff, #ff5757); } #v-col::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--c, #fff); border: 3px solid #fff; } #v-col:focus-visible { outline: 3px solid var(--luz); outline-offset: 4px; }
 
 /* ---- movimiento ---- */
 /* el título y sus tres ecos hacen el mismo recorrido, cada uno un poco más tarde */
@@ -54,4 +58,4 @@ h1 i { position: absolute; inset: 0; z-index: -1; } h1 i:nth-of-type(1) { color:
 #aviso { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); background: #161c3a; border: 2px solid #46528f; border-radius: 12px; padding: 9px 20px; font-size: 16px; visibility: hidden; opacity: 0; transition: opacity .3s, visibility 0s .3s; pointer-events: none; z-index: 5; } #aviso.ver { visibility: visible; opacity: 1; transition: opacity .3s; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } h1 i:nth-of-type(1) { transform: translate(.045em, .03em); } h1 i:nth-of-type(2) { transform: translate(.09em, .06em); } h1 i:nth-of-type(3) { transform: translate(.135em, .09em); } }
 #hud { transition: opacity .15s; } .choque #hud, .choque #pista { opacity: 0; }
-@media (max-height: 640px) { .pant { gap: 7px; padding: 8px; } h1 { font-size: 80px; } #skins { grid-template-columns: repeat(9, 48px); gap: 3px; } .skin { width: 48px; height: 48px; } .gran { padding: 10px 44px 8px; } }
+@media (max-height: 640px) { .pant { gap: 7px; padding: 8px; } h1 { font-size: 80px; } #skins { grid-template-columns: repeat(10, 48px); gap: 3px; } .skin { width: 48px; height: 48px; } .gran { padding: 10px 44px 8px; } }
