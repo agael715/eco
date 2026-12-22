@@ -1,8 +1,8 @@
 {
-  "version": 4,
+  "version": 5,
   "shell": 1,
-  "commit": "47335e8e4bb9a4a27e99f0d00911f5e7d6bc47bc",
-  "notes": "Versión 1.4: panel Luces y música, con bajo y bombo, cantidad de efecto y reactividad",
+  "commit": "01dcc543318db52b88767dd6d529f8acc9644a0f",
+  "notes": "Versión 1.4.1: al apagar las luces con la música, se apagan de verdad",
   "files": {
     "css/estilo.css": {
       "size": 9525,
@@ -21,8 +21,8 @@
       "sha256": "2514cdd95d042761c7282f2e916f942ccf8c0e8dc52460dd3b12deb5a46adb1b"
     },
     "js/oido.js": {
-      "size": 7099,
-      "sha256": "ebb038d07273f217c715ce66d12904c81d50dfcfbce4866edde4030619f6b6d7"
+      "size": 7443,
+      "sha256": "2fc9862c4aa9200e564b0908b5344a5a5a58ff3db8774898b0ca9232ce85f368"
     },
     "js/sonido.js": {
       "size": 5392,
@@ -33,8 +33,8 @@
       "sha256": "6149f2cb461c4b2bbd14233cfae6c5938f406a801c7197e10c2ceff5c4e5ebc6"
     },
     "js/version.js": {
-      "size": 153,
-      "sha256": "4d5d792b3a7117fe82c390b3e17fb29e2aad4a419db87702df4566bb427ca37a"
+      "size": 155,
+      "sha256": "d1eb369c1019e3f2626e771e3a0fe1efa9f8a441504a2ba5d7dffc263d2497ad"
     }
   }
 }
