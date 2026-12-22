@@ -24,7 +24,7 @@ button:focus-visible { outline: 3px solid var(--luz); outline-offset: 3px; }
 .gran { padding: 15px 54px 13px; font-size: 27px; font-weight: 700; color: #06202b; background: var(--cian); border-radius: 12px; } .gran:hover { background: #9aedff; } .gran:active { transform: translateY(2px); }
 .sec { padding: 11px 24px; font-weight: 600; border: 2px solid #46528f; border-radius: 12px; background: #161c3a; } .sec:hover { border-color: var(--cian); }
 .fila { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; }
-#skins { display: flex; gap: 6px; } .skin { padding: 0; width: 58px; height: 58px; border-radius: 10px; border: 2px solid transparent; } .skin canvas { width: 100%; height: 100%; display: block; } .skin.on { border-color: var(--cian); } .skin.no canvas { opacity: .22; filter: grayscale(1); } .skin:hover { background: #1c2448; }
+#skins { display: grid; grid-template-columns: repeat(9, 58px); gap: 5px; } .skin { padding: 0; width: 58px; height: 58px; border-radius: 10px; border: 2px solid transparent; } .skin canvas { width: 100%; height: 100%; display: block; } .skin.on { border-color: var(--cian); } .skin.no canvas { opacity: .22; filter: grayscale(1); } .skin:hover { background: #1c2448; }
 #skin-t { color: var(--suave); font-size: 15px; }
 .teclas { color: var(--suave); font-size: 15px; } #ver { position: absolute; right: 18px; bottom: 12px; color: #7a84b8; font-size: 14px; }
 #final h2 { font-size: 34px; font-weight: 700; } #final.record h2 { color: var(--luz); }
@@ -50,3 +50,4 @@ h1 i { position: absolute; inset: 0; z-index: -1; } h1 i:nth-of-type(1) { color:
 #ver { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } h1 i:nth-of-type(1) { transform: translate(.045em, .03em); } h1 i:nth-of-type(2) { transform: translate(.09em, .06em); } h1 i:nth-of-type(3) { transform: translate(.135em, .09em); } }
 #hud { transition: opacity .15s; } .choque #hud, .choque #pista { opacity: 0; }
+@media (max-height: 640px) { .pant { gap: 7px; padding: 8px; } h1 { font-size: 80px; } #skins { grid-template-columns: repeat(9, 48px); gap: 3px; } .skin { width: 48px; height: 48px; } .gran { padding: 10px 44px 8px; } }

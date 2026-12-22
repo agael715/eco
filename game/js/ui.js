@@ -10,12 +10,13 @@
   function paint() {
     const S = G.state;
     $('modos').innerHTML = Object.entries(MODES).map(([k, m]) => `<button class="modo ${S.mode === k ? 'on' : ''}" data-m="${k}"><b>${m[0]}</b><span>${m[1]}</span><i>${k === 'diario' ? 'Hoy' : 'Récord'}: ${G.bestOf(k)}</i></button>`).join('');
-    $('skins').innerHTML = G.SKINS.map(k => { const ok = S.seen.includes(k.id); return `<button class="skin ${S.skin === k.id ? 'on' : ''} ${ok ? '' : 'no'}" data-s="${k.id}" title="${ok ? k.name : k.how}" aria-label="${k.name}${ok ? '' : ', bloqueado: ' + k.how}"><canvas width="96" height="96"></canvas></button>`; }).join('');
-    const cur = G.SKINS.find(k => k.id === S.skin); $('skin-t').textContent = 'Tu figura: ' + cur.name;
+    $('skins').innerHTML = G.SKINS.map(k => { const ok = S.seen.includes(k.id); return `<button class="skin ${S.skin === k.id ? 'on' : ''} ${ok ? '' : 'no'}" data-s="${k.id}" aria-label="${k.name}${ok ? '' : ', bloqueado: ' + k.how}"><canvas width="96" height="96"></canvas></button>`; }).join('');
+    const cur = G.SKINS.find(k => k.id === S.skin); $('skin-t').textContent = skinText(cur) + ` · ${S.seen.length} de ${G.SKINS.length}`;
     skinsAnim(0);
     $('ver').textContent = 'versión ' + G.VERSION_NAME; $('v-mus').value = S.music * 100; $('v-sfx').value = S.sfx * 100;
   }
-  function play() { cuenta = null; G.Sound.unlock(); G.paused = false; acc = 0; overT = 0; slow = 0; mouse = null; G.start(G.state.mode); show(''); hud(true); hint = G.state.games <= 3 ? 'Ve por la luz' : ''; $('pista').textContent = hint; }
+  const skinText = k => G.state.seen.includes(k.id) ? (G.state.skin === k.id ? 'Tu skin: ' : '') + k.name : `${k.name}: ${k.how} (llevas ${k.val(G.state)})`;
+  function play() { G.jugado = true; cuenta = null; G.Sound.unlock(); G.paused = false; acc = 0; overT = 0; slow = 0; mouse = null; G.start(G.state.mode); show(''); hud(true); hint = G.state.games <= 3 ? 'Ve por la luz' : ''; $('pista').textContent = hint; }
   function pause(v) { if (!G.run || G.run.demo || G.run.over) return; G.paused = v; show(v ? 'pausa' : ''); if (v) for (const k in keys) keys[k] = false; }
 
   // figuras del menú, vivas
@@ -32,7 +33,7 @@
     { const N = $('r-n'), T = Math.min(0.9, 0.25 + r.score * 0.03); let a = 0; N.textContent = 0; cuenta = dt => { a += dt; const v = Math.round(r.score * Math.min(1, 1 - Math.pow(1 - Math.min(1, a / T), 2))); if (N.textContent !== String(v)) N.textContent = v; if (a >= T) { N.textContent = r.score; N.classList.remove('fin'); void N.offsetWidth; N.classList.add('fin'); cuenta = null; } }; } $('r-l').textContent = r.score === 1 ? 'luz' : 'luces';
     $('r-e').innerHTML = `Chocaste con tu <b style="color:${G.COL[e.c]}">eco ${e.id}</b>, el camino que hiciste hace ${d} s`;
     $('r-s').innerHTML = `<span><b>${r.nears}</b> casi-choques</span><span><b>${Math.round(r.t)}</b> segundos</span><span><b>${G.bestOf(r.mode)}</b> ${r.mode === 'diario' ? 'mejor de hoy' : 'récord'}</span>`;
-    $('r-u').innerHTML = (r.unlocked || []).map(k => `<div>Nueva figura: <b>${k.name}</b></div>`).join('');
+    $('r-u').innerHTML = (r.unlocked || []).map(k => `<div>Nueva skin: <b>${k.name}</b></div>`).join('');
     $('r-c').style.display = r.mode === 'diario' ? '' : 'none'; $('r-c').textContent = 'Copiar resultado';
     $('final').classList.toggle('record', !!r.newBest); show('final');
   }
@@ -61,7 +62,7 @@
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; G.Sound.unlock(); G.Sound.click(); b.blur();
     if (b.dataset.m) { if (G.state.mode === b.dataset.m) return play(); G.state.mode = b.dataset.m; G.save(); paint(); }
-    else if (b.dataset.s) { const k = G.SKINS.find(q => q.id === b.dataset.s); if (G.state.seen.includes(k.id)) { G.state.skin = k.id; G.save(); paint(); } else $('skin-t').textContent = `${k.name}: ${k.how}`; }
+    else if (b.dataset.s) { const k = G.SKINS.find(q => q.id === b.dataset.s); if (G.state.seen.includes(k.id)) { G.state.skin = k.id; G.save(); paint(); } else $('skin-t').textContent = skinText(k); }
     else if (b.dataset.a === 'jugar') play(); else if (b.dataset.a === 'menu') title(); else if (b.dataset.a === 'seguir') pause(false);
     else if (b.dataset.a === 'copiar') { const d = new Date(), t = document.createElement('textarea'); t.value = `ECO, reto del ${d.getDate()}/${d.getMonth() + 1}: ${G.state.daily.best} luces. ¿Me ganas?`; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); b.textContent = '¡Copiado!'; }
   });
@@ -86,5 +87,7 @@
   };
   function loop(t) { requestAnimationFrame(loop); const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t; if (!G.hold) G.tick(dt); }
 
-  G.load(); D.init(cv); title(); requestAnimationFrame(loop);
+  G.load(); if (G.unlock().length) G.save(); D.init(cv);
+  $('skins').addEventListener('pointerover', e => { const b = e.target.closest('.skin'); if (b) $('skin-t').textContent = skinText(G.SKINS.find(k => k.id === b.dataset.s)); });
+  $('skins').addEventListener('pointerleave', () => { $('skin-t').textContent = skinText(G.SKINS.find(k => k.id === G.state.skin)); }); title(); requestAnimationFrame(loop);
 })();

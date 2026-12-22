@@ -27,15 +27,29 @@
 
   // Aspectos: se ganan con récords, no se compran.
   const top = s => Math.max(s.best.clasico, s.best.memoria);
+  // Se ganan jugando, nunca se compran: val = lo que llevas, need = lo que hace falta
   G.SKINS = [
-    { id: 'orbe', name: 'Orbe', how: '', ok: () => true },
-    { id: 'anillo', name: 'Anillo', how: 'Récord de 5 luces', ok: s => top(s) >= 5 },
-    { id: 'cubo', name: 'Cubo', how: 'Récord de 10 luces', ok: s => top(s) >= 10 },
-    { id: 'cometa', name: 'Cometa', how: '50 casi-choques en total', ok: s => s.nears >= 50 },
-    { id: 'estrella', name: 'Estrella', how: 'Récord de 16 luces', ok: s => top(s) >= 16 },
-    { id: 'ojo', name: 'Ojo', how: '8 luces en modo Memoria', ok: s => s.best.memoria >= 8 },
-    { id: 'corona', name: 'Corona', how: 'Récord de 25 luces', ok: s => top(s) >= 25 },
+    { id: 'orbe', name: 'Orbe', how: '', need: 0, val: () => 0 },
+    { id: 'anillo', name: 'Anillo', how: 'récord de 5 luces', need: 5, val: s => top(s) },
+    { id: 'gato', name: 'Gato', how: 'juega 10 partidas', need: 10, val: s => s.games },
+    { id: 'cubo', name: 'Cubo', how: 'récord de 10 luces', need: 10, val: s => top(s) },
+    { id: 'ojo', name: 'Ojo', how: '8 luces en Memoria', need: 8, val: s => s.best.memoria },
+    { id: 'flor', name: 'Flor', how: 'toma 100 luces en total', need: 100, val: s => s.lights },
+    { id: 'cometa', name: 'Cometa', how: '50 casi-choques en total', need: 50, val: s => s.nears },
+    { id: 'robot', name: 'Robot', how: '10 luces en un Reto del día', need: 10, val: s => s.daily.best },
+    { id: 'estrella', name: 'Estrella', how: 'récord de 16 luces', need: 16, val: s => top(s) },
+    { id: 'pez', name: 'Pez', how: 'juega 40 partidas', need: 40, val: s => s.games },
+    { id: 'fantasma', name: 'Fantasma', how: '13 luces en Memoria', need: 13, val: s => s.best.memoria },
+    { id: 'planeta', name: 'Planeta', how: 'toma 400 luces en total', need: 400, val: s => s.lights },
+    { id: 'gema', name: 'Gema', how: 'récord de 20 luces', need: 20, val: s => top(s) },
+    { id: 'ninja', name: 'Ninja', how: '150 casi-choques en total', need: 150, val: s => s.nears },
+    { id: 'corona', name: 'Corona', how: 'récord de 25 luces', need: 25, val: s => top(s) },
+    { id: 'llama', name: 'Llama', how: '20 luces en Memoria', need: 20, val: s => s.best.memoria },
+    { id: 'astronauta', name: 'Astronauta', how: 'récord de 32 luces', need: 32, val: s => top(s) },
+    { id: 'sol', name: 'Sol', how: 'récord de 40 luces', need: 40, val: s => top(s) },
   ];
+  // Marca como ganadas las que ya cumplen y devuelve las nuevas
+  G.unlock = () => { const S = G.state, n = G.SKINS.filter(k => k.val(S) >= k.need && !S.seen.includes(k.id)); for (const k of n) S.seen.push(k.id); return n; };
 
   // ---- ecos ----
   // Posición de un eco en su tiempo t: va por tu camino y vuelve.
@@ -95,7 +109,7 @@
       const S = G.state, m = run.mode; S.lights += run.taken; S.nears += run.nears;
       run.newBest = run.score > run.best0;
       if (m === 'diario') S.daily.best = Math.max(S.daily.best, run.score); else S.best[m] = Math.max(S.best[m], run.score);
-      run.unlocked = G.SKINS.filter(k => k.ok(S) && !S.seen.includes(k.id)); for (const k of run.unlocked) S.seen.push(k.id);
+      run.unlocked = G.unlock();
       G.save();
     }
     G.emit('muere', { run, e });
