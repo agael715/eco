@@ -1,40 +1,44 @@
 {
-  "version": 6,
+  "version": 7,
   "shell": 1,
-  "commit": "0aca3fb0ddfc3ca376505b5b4d5961ad86c0c68d",
-  "notes": "Versión 1.5: skin Bala, ojos nuevos y color del personaje a elegir",
+  "commit": "610c5bb708077de7d4f9dc7e3a439592a149f213",
+  "notes": "Eco 1.8: luces configurables, tabla del Reto del día, skins y estelas nuevas",
   "files": {
     "css/estilo.css": {
-      "size": 10343,
-      "sha256": "8d0c3cdf5e098c0fa1400f2ea4be3769cf119a0beca1bbed5fe811a93fa157a8"
+      "size": 14696,
+      "sha256": "399322c30435ac12f9993a60a46eaad44ba3cf8c3f44e0629d0e2655c7deb506"
     },
     "index.html": {
-      "size": 3334,
-      "sha256": "8a4af43fb9a0a9c9115e4d3694cc20da678b22fa87915610131208fa090d23da"
+      "size": 4148,
+      "sha256": "347309479de57f04b4669f18c198f53e9cb6e895e91fe7e46d1da5eacf032847"
     },
     "js/dibujo.js": {
-      "size": 44551,
-      "sha256": "01ddfbfedf8c727c52ec6285d67a9bdf5d6b31ba7cb57063302b7bf86b0acad0"
+      "size": 62752,
+      "sha256": "8d01780b20bd9cc3705100c7563a6c23a184d948d6aced8776bb946fd0ae5d12"
     },
     "js/juego.js": {
-      "size": 11827,
-      "sha256": "872c57548e5385a56849e867f1eca5c71ae2e81e70e7e7476bac617b1a171bed"
+      "size": 17303,
+      "sha256": "a70fe0e63747972f67ed172a9ae619ebefbfead6fe1e21ae278b4300d00ce848"
     },
     "js/oido.js": {
-      "size": 7443,
-      "sha256": "2fc9862c4aa9200e564b0908b5344a5a5a58ff3db8774898b0ca9232ce85f368"
+      "size": 8581,
+      "sha256": "b234dc5d40cf6530211e2f0a2eded4ff8ff573f9e0ccb85f80cf6406beae8b34"
     },
     "js/sonido.js": {
       "size": 5392,
       "sha256": "7de630585cc5a1b90233fd8e6289f3491fea7c155c645b851c1bf44eaa664623"
     },
+    "js/tabla.js": {
+      "size": 2018,
+      "sha256": "12888c33efd5609df144d40ac97e2b7607440bf524af0f59cf8f9afe89853959"
+    },
     "js/ui.js": {
-      "size": 13763,
-      "sha256": "c2f8493cd287056a934083cbbfe46242f6b9d673322584088ce601d489a596a6"
+      "size": 22992,
+      "sha256": "7c4b1c42415e5c1f32fee9df82ca0cfdc7c0bf9b99560d4d516d4cc6ac180701"
     },
     "js/version.js": {
       "size": 153,
-      "sha256": "4eee89bfcbef116ff1cb889fb20e7eafbca4e43da3623de22fca9d58b13e3d41"
+      "sha256": "93e05e20b6c38e6f58ed50a3883120e7296f1113045a6a8bd5777e64ed0ef4db"
     }
   }
 }
