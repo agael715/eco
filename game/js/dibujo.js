@@ -8,7 +8,7 @@
   // fondo oscuro, fondo claro, acento: uno por etapa (cada 6 luces)
   const PAL = [['#0a0e2c', '#1b2560', '#6a86ff'], ['#140a30', '#351a66', '#a873ff'], ['#051d2a', '#0b4356', '#3fd9d3'], ['#210828', '#551649', '#ff6bc4'], ['#230b12', '#5c1f22', '#ff8a5c'], ['#051f1a', '#0c4a3a', '#4ff0a6']];
   const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.25 : 1;
-  const D = G.Draw = {};
+  const D = G.Draw = {}, F = { b: 0, m: 0, h: 0, golpe: 0, nivel: 0 }; // lo que se oye ahora: graves, medios, agudos, golpe
   let cv, c, S = 1, ox = 0, oy = 0, vw = 0, vh = 0, time = 0, flash = 0, flashC = '#fff', trauma = 0, kick = 0, stage = 0, prev = 0, mix = 1, intro = 1, deadT = 0, layers = [], deadAt = null, tense = 0;
   const glows = {}, parts = [], shards = [], rings = [], texts = [], waves = [], tail = [], walls = [];
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -37,6 +37,8 @@
   const text = (x, y, s, col, size, d) => { texts.push({ x, y, s, c: col, z: size, d: d || 1, a: 0 }); if (texts.length > 8) texts.shift(); };
   const wave = (x, y, f) => { waves.push({ x, y, f, a: 0 }); if (waves.length > 5) waves.shift(); };
   D.clear = () => { parts.length = shards.length = rings.length = texts.length = waves.length = tail.length = walls.length = 0; flash = trauma = kick = deadT = tense = 0; deadAt = null; };
+  // golpe de la música: la malla ondula desde el centro (con pausa entre ondas para no distraer)
+  let onda = 0; G.on('golpe', d => { if (time - onda < 0.4 || G.paused) return; onda = time; wave(W / 2, H / 2, 0.5 * d.f * calm); });
   const NAME = { hielo: 'CONGELADOS', doble: '+2', olvido: 'UN ECO MENOS' };
   G.on('toma', d => {
     const k = LIGHT[d.type]; burst(d.x, d.y, k, 40, 560, 0.9, 7); burst(d.x, d.y, '#ffffff', 14, 300, 0.5, 5); ring(d.x, d.y, 150, k, 0.55, 9); ring(d.x, d.y, 80, '#ffffff', 0.35, 5);
@@ -114,10 +116,10 @@
   function lightDraw(x, l, crisp) {
     const k = LIGHT[l.type], pop = back(Math.min(1, l.age * 2.6)), low = l.t < 2, col = low && Math.sin(time * 18) > 0 ? '#ff5f6f' : k, r = K.LIGHT_R * pop * (1 + 0.07 * Math.sin(time * 5)), y = l.y + Math.sin(time * 2.4) * 4;
     x.save(); x.translate(l.x, y);
-    if (!crisp) { x.fillStyle = col; x.globalAlpha = 0.9; x.beginPath(); x.arc(0, 0, r * 1.25, 0, TAU); x.fill(); x.restore(); return; }
+    if (!crisp) { x.fillStyle = col; x.globalAlpha = 0.9; x.beginPath(); x.arc(0, 0, r * (1.1 + (F.b * 0.4 + F.h * 0.4) * calm), 0, TAU); x.fill(); x.restore(); return; }
     x.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 8; i++) { // rayos que giran
-      const a = i * TAU / 8 + time * (i % 2 ? 0.35 : -0.25), L = (i % 2 ? 92 : 66) * pop * (0.85 + 0.15 * Math.sin(time * 3 + i)); x.globalAlpha = 0.22; x.fillStyle = k; x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(a - 0.16) * 40, Math.sin(a - 0.16) * 40); x.lineTo(Math.cos(a) * L * 1.25, Math.sin(a) * L * 1.25); x.lineTo(Math.cos(a + 0.16) * 40, Math.sin(a + 0.16) * 40); x.closePath(); x.fill();
+      const a = i * TAU / 8 + time * (i % 2 ? 0.35 : -0.25), L = (i % 2 ? 92 : 66) * pop * (0.85 + 0.15 * Math.sin(time * 3 + i) + (i % 2 ? F.h : F.m) * 0.4 * calm); x.globalAlpha = 0.22; x.fillStyle = k; x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(a - 0.16) * 40, Math.sin(a - 0.16) * 40); x.lineTo(Math.cos(a) * L * 1.25, Math.sin(a) * L * 1.25); x.lineTo(Math.cos(a + 0.16) * 40, Math.sin(a + 0.16) * 40); x.closePath(); x.fill();
     }
     x.globalCompositeOperation = 'source-over'; x.lineCap = 'round';
     x.globalAlpha = 0.22; x.lineWidth = 6; x.strokeStyle = k; x.beginPath(); x.arc(0, 0, 46 * pop, 0, TAU); x.stroke();
@@ -145,13 +147,19 @@
     if (run !== trails.run || key !== bakedKey) { trails.run = run; bakedKey = key; if (baked.width !== w || baked.height !== h) { baked.width = w; baked.height = h; } bx.setTransform(1, 0, 0, 1, 0, 0); bx.clearRect(0, 0, w, h); bx.setTransform(w / W, 0, 0, h / H, 0, 0); bx.lineCap = 'round'; bx.setLineDash([1, 16]); bx.lineWidth = 5; for (const e of run.echoes) { bx.globalAlpha = Math.max(0.14, 0.5 - n * 0.022) * Math.min(1, e.age / K.BIRTH); bx.strokeStyle = COL[e.c]; bx.stroke(pathOf(e)); } }
     c.drawImage(baked, 0, 0, W, H);
   }
+  // ecualizador: columnas de luz que suben del piso y bajan del techo, detrás de todo
+  function barras() {
+    const n = 48, w = W / n, b = G.Oido.barras, col = PAL[stage % PAL.length][2]; c.fillStyle = col;
+    for (let i = 0; i < n; i++) { const v = b[i < n / 2 ? n - 1 - i * 2 : (i - n / 2) * 2]; if (v < 0.02) continue; const y = v * 250; c.globalAlpha = 0.05 + v * 0.2 * (calm < 1 ? 0.5 : 1); c.fillRect(i * w + 3, H - y, w - 6, y); c.fillRect(i * w + 3, 0, w - 6, y * 0.45); } c.globalAlpha = 1;
+  }
   function backdrop(run, beat, px, py) {
     const real = c; c = lx; c.setTransform(200 / W, 0, 0, 113 / H, 0, 0); c.globalCompositeOperation = 'source-over';
     const g = c.createRadialGradient(W / 2, H / 2, 60, W / 2, H / 2, 960); g.addColorStop(0, blend(1)); g.addColorStop(1, blend(0)); c.fillStyle = g; c.fillRect(-40, -40, W + 80, H + 80);
     c.globalCompositeOperation = 'lighter';
-    NEB.forEach((n, i) => { const x = n[0] * W + Math.sin(time * 0.11 + i * 2) * 90 - px * 34, y = n[1] * H + Math.cos(time * 0.09 + i) * 60 - py * 26, a = n[3] * 0.62; if (mix < 1) halo(c, x, y, n[2], PAL[prev][2], a * (1 - mix)); halo(c, x, y, n[2], PAL[stage % PAL.length][2], a * mix); });
+    NEB.forEach((n, i) => { const x = n[0] * W + Math.sin(time * 0.11 + i * 2) * 90 - px * 34, y = n[1] * H + Math.cos(time * 0.09 + i) * 60 - py * 26, f = [F.b, F.m, F.b, F.h, F.m][i], a = Math.min(0.8, n[3] * (0.5 + f * 0.95 * calm)), R = n[2] * (1 + f * 0.2 * calm); if (mix < 1) halo(c, x, y, R, PAL[prev][2], a * (1 - mix)); halo(c, x, y, R, PAL[stage % PAL.length][2], a * mix); });
+    barras();
     c = real; c.drawImage(low, 0, 0, W, H); c.globalCompositeOperation = 'lighter';
-    c.fillStyle = '#ffffff'; for (const d of DUST) { const x = ((d.x + time * d.v - px * 70 * d.z) % W + W) % W, y = ((d.y - time * d.v * 0.4 - py * 50 * d.z) % H + H) % H; c.globalAlpha = (0.12 + 0.2 * Math.sin(time * 1.4 + d.p) ** 2) * d.z; const z = 1.5 + d.z * 2.6; c.fillRect(x, y, z, z); }
+    c.fillStyle = '#ffffff'; for (const d of DUST) { const x = ((d.x + time * d.v - px * 70 * d.z) % W + W) % W, y = ((d.y - time * d.v * 0.4 - py * 50 * d.z) % H + H) % H; c.globalAlpha = Math.min(1, (0.12 + 0.2 * Math.sin(time * 1.4 + d.p) ** 2 + F.h * 0.5 * calm) * d.z); const z = (1.5 + d.z * 2.6) * (1 + F.h * 0.7 * calm); c.fillRect(x, y, z, z); }
     c.globalAlpha = 1;
     // malla que se hunde bajo cada personaje y ondula con los golpes
     const wells = run && !run.over ? [[run.p.x, run.p.y, -17]] : [];
@@ -165,13 +173,14 @@
     c.beginPath();
     for (let j = 1; j < GY; j++) for (let i = 0; i <= GX; i++) { const k = (j * (GX + 1) + i) * 2; i ? c.lineTo(gp[k], gp[k + 1]) : c.moveTo(gp[k], gp[k + 1]); }
     for (let i = 1; i < GX; i++) for (let j = 0; j <= GY; j++) { const k = (j * (GX + 1) + i) * 2; j ? c.lineTo(gp[k], gp[k + 1]) : c.moveTo(gp[k], gp[k + 1]); }
-    c.strokeStyle = blend(2); c.globalAlpha = 0.13 + beat * 0.07; c.lineWidth = 1.5; c.stroke(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    c.strokeStyle = blend(2); c.globalAlpha = 0.12 + beat * 0.08 + F.m * 0.13 * calm; c.lineWidth = 1.5 + beat; c.stroke(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
 
   const q = {}, pts = [];
   // k = fracción entre el paso anterior y el actual; dt = tiempo real
   D.frame = (run, dt, k) => {
-    time += dt; const demo = run && run.demo, p = run.p, x = p.px + (p.x - p.px) * k, y = p.py + (p.y - p.py) * k, beat = G.Sound ? G.Sound.pulse() : 0;
+    time += dt; const demo = run && run.demo, p = run.p, x = p.px + (p.x - p.px) * k, y = p.py + (p.y - p.py) * k, beat = F.golpe * calm;
+    for (const z in F) F[z] = G.Oido[z];
     const st = Math.floor(run.taken / 6); if (st !== stage) { prev = stage % PAL.length; if (st > stage && !demo) { wave(W / 2, H / 2, 1.8); ring(W / 2, H / 2, 900, PAL[st % PAL.length][2], 1.1, 10); } stage = st; mix = 0; }
     mix = Math.min(1, mix + dt * 1.1); intro = Math.min(1, intro + dt * 1.7); kick *= Math.exp(-dt * 6); trauma = Math.max(0, trauma - dt * 1.5); if (run.over) deadT += dt;
     // cámara: entra al empezar, late al tomar una luz y se acerca al choque
@@ -186,7 +195,7 @@
     const frozen = run.freeze > 0, n = run.echoes.length;
     for (const e of run.echoes) { const tt = e.age >= K.BIRTH && !frozen && !run.over ? e.t + k * K.DT : e.t; e.dt = tt; G.echoAt(e, tt, q); e.dx = q.x; e.dy = q.y; G.echoAt(e, tt + 0.02, q); e.vx = (q.x - e.dx) / 0.02; e.vy = (q.y - e.dy) / 0.02; }
     backdrop(run, beat, px, py);
-    if (!demo) { c.save(); c.translate(W / 2 - px * 24, H / 2 + 24 - py * 18); const z = 1 + kick * 0.09; c.scale(z, z); c.fillStyle = blend(2); c.globalAlpha = 0.09 + kick * 0.16; c.font = `800 520px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(run.score, 0, 0); c.restore(); c.globalAlpha = 1; }
+    if (!demo) { c.save(); c.translate(W / 2 - px * 24, H / 2 + 24 - py * 18); const z = 1 + kick * 0.09 + F.b * 0.035 * calm; c.scale(z, z); c.fillStyle = blend(2); c.globalAlpha = 0.08 + kick * 0.16 + F.b * 0.07; c.font = `800 520px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(run.score, 0, 0); c.restore(); c.globalAlpha = 1; }
     // caminos: puntos en reposo y, delante de cada eco, el tramo que viene
     const show = run.mode !== 'memoria' || run.over; c.lineCap = 'round'; c.lineJoin = 'round';
     if (show && (!run.over || demo)) trails(run, n);
@@ -211,9 +220,9 @@
           const g = clamp((a - 0.6) / 0.4, 0, 1); X.strokeStyle = col; X.lineWidth = 4; X.globalAlpha = 0.35 + 0.5 * g; X.beginPath(); X.arc(e.path[0], e.path[1], 44 - 26 * out3(a), time * 5, time * 5 + TAU * a); X.stroke(); X.globalAlpha = 1; continue;
         }
         if (!frozen) { pts.length = 0; const m = run.over && run.killer !== e ? 6 : 12; for (let i = 0; i < m; i++) { G.echoAt(e, Math.max(0, e.dt - i * 0.021), q); pts.push(q.x, q.y); } ribbon(X, pts, m, 14, col, run.over && run.killer !== e ? 0.35 : 0.9); }
-        if (!crisp) { X.fillStyle = col; X.globalAlpha = run.over && run.killer !== e ? 0.2 : 0.8; X.beginPath(); X.arc(e.dx, e.dy, 15, 0, TAU); X.fill(); X.globalAlpha = 1; }
+        if (!crisp) { X.fillStyle = col; X.globalAlpha = run.over && run.killer !== e ? 0.2 : 0.8; X.beginPath(); X.arc(e.dx, e.dy, 13 + F.b * 9 * calm, 0, TAU); X.fill(); X.globalAlpha = 1; }
       }
-      if (!run.over) { ribbon(X, tail, tn, K.R * 0.95, ME, 1); if (!crisp) { X.fillStyle = ME; X.beginPath(); X.arc(x, y, K.R * 1.1, 0, TAU); X.fill(); } }
+      if (!run.over) { ribbon(X, tail, tn, K.R * 0.95, ME, 1); if (!crisp) { X.fillStyle = ME; X.beginPath(); X.arc(x, y, K.R * (1 + F.b * 0.75 * calm), 0, TAU); X.fill(); } }
       for (const o of parts) { X.globalAlpha = Math.min(1, o.l / o.m * 1.6); X.strokeStyle = o.c; X.lineWidth = o.s * Math.min(1, o.l / o.m + 0.25); X.beginPath(); X.moveTo(o.x, o.y); X.lineTo(o.x - o.vx * 0.032, o.y - o.vy * 0.032 + 0.1); X.stroke(); }
       for (const r of rings) { const a = r.a / r.d; X.globalAlpha = 1 - a; X.strokeStyle = r.c; X.lineWidth = r.w * (1 - a) + 1; X.beginPath(); X.arc(r.x, r.y, r.r * out3(a), 0, TAU); X.stroke(); }
       X.globalAlpha = 1; X.globalCompositeOperation = 'source-over';
@@ -223,10 +232,10 @@
     c.lineCap = 'round'; emit(c, true); c.restore();
     const acc3 = blend(2), per = 2 * (W + H), fr = demo ? 1 : out3(intro), frame = (X, w, a) => { X.globalAlpha = a; X.strokeStyle = acc3; X.lineWidth = w; X.lineJoin = 'round'; if (fr < 1) X.setLineDash([per * fr, per]); X.strokeRect(0, 0, W, H); X.setLineDash([]); X.globalAlpha = 1; };
     // resplandor: la capa de luz baja de tamaño, se difumina al volver a subir y se suma
-    const [A, B, C2, E] = layers; A.x.setTransform(1, 0, 0, 1, 0, 0); A.x.globalCompositeOperation = 'source-over'; A.x.clearRect(0, 0, A.g.width, A.g.height); cam(A.x, 1 / A.n); A.x.lineCap = 'round'; emit(A.x, false); if (run.light && !run.over) lightDraw(A.x, run.light, false); frame(A.x, 9, 0.45 + beat * 0.4);
+    const [A, B, C2, E] = layers; A.x.setTransform(1, 0, 0, 1, 0, 0); A.x.globalCompositeOperation = 'source-over'; A.x.clearRect(0, 0, A.g.width, A.g.height); cam(A.x, 1 / A.n); A.x.lineCap = 'round'; emit(A.x, false); if (run.light && !run.over) lightDraw(A.x, run.light, false); frame(A.x, 9 + F.b * 12 * calm, Math.min(1, 0.4 + beat * 0.3 + F.b * 0.4 * calm));
     const down = (a, b) => { b.x.globalCompositeOperation = 'copy'; b.x.drawImage(a.g, 0, 0, b.g.width, b.g.height); }; down(A, B); down(B, C2); down(C2, E);
     const up = (a, b, al) => { b.x.globalCompositeOperation = 'lighter'; b.x.globalAlpha = al; b.x.drawImage(a.g, 0, 0, b.g.width, b.g.height); b.x.globalAlpha = 1; }; up(E, C2, 0.9); up(C2, B, 0.8);
-    c.setTransform(D.dpr, 0, 0, D.dpr, 0, 0); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.62; c.drawImage(B.g, 0, 0, vw, vh); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    c.setTransform(D.dpr, 0, 0, D.dpr, 0, 0); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.52 + F.nivel * 0.4 * calm; c.drawImage(B.g, 0, 0, vw, vh); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     cam(c, D.dpr); c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip(); c.lineCap = 'round';
     if (run.light && !run.over) lightDraw(c, run.light, true);
     // ecos con cara
@@ -251,7 +260,7 @@
     if (flash > 0.01) { c.globalAlpha = Math.min(0.45, flash) * calm; c.fillStyle = flashC; c.fillRect(0, 0, W, H); c.globalAlpha = 1; } flash *= Math.exp(-dt * 8);
     c.restore();
     // marco: se dibuja solo al empezar y late con la música
-    frame(c, 4 + beat * 2, 1); c.strokeStyle = '#fff'; c.lineWidth = 7; c.lineCap = 'round'; c.globalAlpha = fr; c.beginPath(); for (const [X, Y, a, b] of [[0, 0, 1, 1], [W, 0, -1, 1], [W, H, -1, -1], [0, H, 1, -1]]) { c.moveTo(X + a * 46, Y); c.lineTo(X, Y); c.lineTo(X, Y + b * 46); } c.stroke(); c.globalAlpha = 1;
+    frame(c, 4 + beat * 3 + F.b * 2 * calm, 1); c.strokeStyle = '#fff'; c.lineWidth = 7; c.lineCap = 'round'; c.globalAlpha = fr; c.beginPath(); for (const [X, Y, a, b] of [[0, 0, 1, 1], [W, 0, -1, 1], [W, H, -1, -1], [0, H, 1, -1]]) { c.moveTo(X + a * 46, Y); c.lineTo(X, Y); c.lineTo(X, Y + b * 46); } c.stroke(); c.globalAlpha = 1;
     for (let i = walls.length - 1; i >= 0; i--) { const w = walls[i]; w.a += dt * 2.4; if (w.a >= 1) { walls.splice(i, 1); continue; } const v = w.x < 40 || w.x > W - 40, L = 40 + 200 * out3(w.a), X = w.x < 40 ? 0 : W, Y = w.y < 40 ? 0 : H; c.globalAlpha = 1 - w.a; c.strokeStyle = ME; c.lineWidth = 9 * (1 - w.a) + 2; c.beginPath(); if (v) { c.moveTo(X, clamp(w.y - L, 0, H)); c.lineTo(X, clamp(w.y + L, 0, H)); } else { c.moveTo(clamp(w.x - L, 0, W), Y); c.lineTo(clamp(w.x + L, 0, W), Y); } c.stroke(); c.globalAlpha = 1; }
 
     cam(c, D.dpr); c.textAlign = 'center'; c.textBaseline = 'middle';

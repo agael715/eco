@@ -15,7 +15,7 @@
   // ---- partida guardada ----
   const KEY = 'eco_save_v1';
   G.today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
-  const fresh = () => ({ eco: 1, lastSeen: 0, best: { clasico: 0, memoria: 0 }, daily: { day: 0, best: 0, tries: 0 }, games: 0, lights: 0, nears: 0, skin: 'orbe', seen: ['orbe'], music: 0.6, sfx: 0.8, mode: 'clasico' });
+  const fresh = () => ({ eco: 1, lastSeen: 0, best: { clasico: 0, memoria: 0 }, daily: { day: 0, best: 0, tries: 0 }, games: 0, lights: 0, nears: 0, skin: 'orbe', seen: ['orbe'], music: 0.6, sfx: 0.8, mode: 'clasico', luces: true });
   G.load = () => {
     const s = fresh();
     try { const o = JSON.parse(localStorage.getItem(KEY)); if (o) for (const k in s) if (o[k] !== undefined) s[k] = s[k] && typeof s[k] === 'object' && !Array.isArray(s[k]) ? Object.assign(s[k], o[k]) : o[k]; } catch (e) { console.warn('partida ilegible', e); }
@@ -81,7 +81,7 @@
     const seed = mode === 'diario' ? G.today() * 7 + 13 : (Math.random() * 4294967296) >>> 0;
     const run = { mode, demo: !!demo, rng: G.rng(seed), t: 0, p: { x: W / 2, y: H / 2, vx: 0, vy: 0, px: W / 2, py: H / 2 }, rec: [W / 2, H / 2], echoes: [], born: 0, spots: [{ x: W / 2, y: H / 2 }],
       score: 0, taken: 0, nears: 0, freeze: 0, over: false, killer: null, best0: demo ? 0 : G.bestOf(mode), record: false };
-    G.run = run; newLight(run);
+    G.run = run; newLight(run); { const l = run.light, d = hyp(l.x - W / 2, l.y - H / 2) || 1; run.hx = (l.x - W / 2) / d; run.hy = (l.y - H / 2) / d; }
     if (!demo) { G.state.games++; if (mode === 'diario') G.state.daily.tries++; G.save(); G.emit('empieza', run); }
     return run;
   };
@@ -115,11 +115,36 @@
     G.emit('muere', { run, e });
   }
 
+  // La bolita nunca se detiene: sin teclas sigue su último rumbo, y contra una pared se desliza por ella.
+  const go = { x: 0, y: 0 };
+  function rumbo(run, dir) {
+    const p = run.p, l = hyp(dir.x, dir.y); let x = run.hx, y = run.hy; if (l > 0.01) { x = run.hx = dir.x / l; y = run.hy = dir.y / l; }
+    const pega = (a, b) => (a < -1e-6 && p.x <= K.R) || (a > 1e-6 && p.x >= W - K.R) ? 1 : (b < -1e-6 && p.y <= K.R) || (b > 1e-6 && p.y >= H - K.R) ? 2 : 0;
+    const lejosX = p.x > W / 2 ? -1 : 1, lejosY = p.y > H / 2 ? -1 : 1, z = run.pared;
+    if (z && x * z.x + y * z.y > 0.9) { // sigue pegado: recorre la pared y da vuelta en las esquinas
+      if (z.my === 0 && pega(z.mx, 0)) { z.mx = 0; z.my = lejosY; } else if (z.mx === 0 && pega(0, z.my)) { z.my = 0; z.mx = lejosX; }
+      go.x = z.mx; go.y = z.my; return go;
+    }
+    run.pared = null; const ix = pega(x, 0), iy = pega(0, y);
+    if (ix || iy) {
+      const lado = (c, v, lejos) => (Math.abs(c) > 0.15 ? Math.sign(c) : Math.abs(v) > 20 ? Math.sign(v) : lejos); let mx = 0, my = 0;
+      if (ix && iy) { if (Math.abs(p.vx) > Math.abs(p.vy)) my = lejosY; else mx = lejosX; } else if (ix) my = lado(y, p.vy, lejosY); else mx = lado(x, p.vx, lejosX);
+      run.pared = { x, y, mx, my }; go.x = mx; go.y = my; return go;
+    }
+    go.x = x; go.y = y; return go;
+  }
+
+  // Con el ratón: va derecho al cursor y, al llegar, le da vueltas.
+  G.hacia = (p, tx, ty) => {
+    const m = K.R + 42, dx = clamp(tx, m, W - m) - p.x, dy = clamp(ty, m, H - m) - p.y, l = hyp(dx, dy) || 1, x = dx / l, y = dy / l; if (l > 70) return { x, y };
+    const f = clamp((l - 38) / 26, -1, 1), s = p.vx * y - p.vy * x < 0 ? -1 : 1, a = x * f + y * s, b = y * f - x * s, k = hyp(a, b) || 1; return { x: a / k, y: b / k };
+  };
+
   const q = {};
-  // dir = {x,y} con largo 0..1
+  // dir = {x,y}: hacia dónde quieres ir; {0,0} si no tocas nada
   G.step = (run, dir) => {
     if (run.over) return;
-    const p = run.p, a = Math.min(1, K.ACCEL * DT);
+    const p = run.p, a = Math.min(1, K.ACCEL * DT); dir = rumbo(run, dir);
     run.t += DT; p.px = p.x; p.py = p.y;
     p.vx += (dir.x * K.SPEED - p.vx) * a; p.vy += (dir.y * K.SPEED - p.vy) * a;
     p.x = clamp(p.x + p.vx * DT, K.R, W - K.R); p.y = clamp(p.y + p.vy * DT, K.R, H - K.R);

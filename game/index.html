@@ -15,12 +15,13 @@
     <div id="modos"></div>
     <button class="gran" data-a="jugar">Jugar</button>
     <div id="skins"></div><p id="skin-t"></p>
-    <p class="teclas">Muévete con las flechas, WASD o manteniendo el clic · Espacio para empezar</p>
-    <span id="ver"></span>
+    <p class="teclas">Muévete con las flechas, WASD o manteniendo el clic · Nunca te detienes · Espacio para empezar</p>
+    <button class="oido" data-a="luces" aria-pressed="true"></button><span id="ver"></span>
   </section>
   <section class="pant" id="pausa">
     <h2>Pausa</h2>
     <div class="vol"><label for="v-mus">Música</label><input id="v-mus" type="range" min="0" max="100"><label for="v-sfx">Efectos</label><input id="v-sfx" type="range" min="0" max="100"></div>
+    <button class="oido" data-a="luces" aria-pressed="true"></button>
     <div class="fila"><button class="gran" data-a="seguir">Seguir</button><button class="sec" data-a="menu">Salir al menú</button></div>
   </section>
   <section class="pant" id="final">
@@ -28,6 +29,6 @@
     <div class="fila"><button class="gran" data-a="jugar">Otra vez</button><button class="sec" data-a="copiar" id="r-c"></button><button class="sec" data-a="menu">Menú</button></div>
     <p class="teclas">Espacio para repetir · Esc para el menú</p>
   </section>
-  <script src="js/version.js"></script><script src="js/juego.js"></script><script src="js/dibujo.js"></script><script src="js/sonido.js"></script><script src="js/ui.js"></script>
+  <script src="js/version.js"></script><script src="js/juego.js"></script><script src="js/dibujo.js"></script><script src="js/sonido.js"></script><script src="js/oido.js"></script><script src="js/ui.js"></script>
 </body>
 </html>

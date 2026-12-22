@@ -1,19 +1,21 @@
 // Sonido de Eco, todo sintetizado. Cada eco canta su nota cada vez que da la vuelta: la música la haces tú.
 (function () {
-  const G = window.G; let A = null, out, mus, sfx, timer = null, nextT = 0, stepN = 0, noiseB;
+  const G = window.G; let A = null, out, mus, sfx, oye = null, cedida = false, timer = null, nextT = 0, stepN = 0, noiseB;
   const SC = [0, 3, 5, 7, 10], note = (i, base) => (base || 220) * Math.pow(2, (SC[((i % 5) + 5) % 5] + 12 * Math.floor(i / 5)) / 12);
   const S = G.Sound = {}, beats = [];
   // 1 justo en el golpe de la música, baja a 0 enseguida: lo usa el dibujo para latir al ritmo
-  S.pulse = () => { if (!A) return 0; while (beats.length > 1 && beats[1] <= A.currentTime) beats.shift(); const d = A.currentTime - (beats[0] || -9); return d < 0 ? 0 : Math.exp(-d * 7); };
+  S.pulse = () => { if (!A) return 0; while (beats.length > 1 && beats[1] <= A.currentTime) beats.shift(); const d = cedida ? 9 : A.currentTime - (beats[0] || -9); return d < 0 ? 0 : Math.exp(-d * 7); };
   S.unlock = () => {
     if (A) { if (A.state === 'suspended') A.resume(); return; }
     try { A = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
-    const comp = A.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; comp.connect(A.destination);
+    const comp = A.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; comp.connect(A.destination); oye = A.createAnalyser(); oye.fftSize = 2048; comp.connect(oye);
     out = A.createGain(); out.gain.value = 0.8; out.connect(comp); mus = A.createGain(); sfx = A.createGain(); mus.connect(out); sfx.connect(out); S.volume();
     const n = A.sampleRate * 0.6; noiseB = A.createBuffer(1, n, A.sampleRate); const d = noiseB.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     nextT = A.currentTime + 0.1; timer = setInterval(sched, 40);
   };
-  S.volume = () => { if (!A) return; mus.gain.setTargetAtTime(G.state.music * 0.55, A.currentTime, 0.05); sfx.gain.setTargetAtTime(G.state.sfx, A.currentTime, 0.05); };
+  S.volume = () => { if (!A) return; mus.gain.setTargetAtTime(cedida ? 0 : G.state.music * 0.55, A.currentTime, cedida ? 0.4 : 0.05); sfx.gain.setTargetAtTime(G.state.sfx, A.currentTime, 0.05); };
+  // si suena música de otra aplicación, la del juego se calla y le deja el lugar
+  S.cede = v => { cedida = v; S.volume(); }; S.salida = () => oye;
   function tone(t, f, d, type, v, to, f2, cut) {
     const o = A.createOscillator(), g = A.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + d); let n = o;

@@ -6,6 +6,9 @@
   G.paused = false;
 
   function show(id) { for (const s of document.querySelectorAll('.pant')) s.classList.toggle('ver', s.id === id); G.sceneName = id || 'juego'; $('hud').classList.toggle('ver', !id || id === 'pausa'); document.body.classList.toggle('jugando', !id); }
+  let avisoT = 0; function aviso(t) { let a = $('aviso'); if (!a) { a = document.createElement('div'); a.id = 'aviso'; a.setAttribute('role', 'status'); document.body.append(a); } a.textContent = t; a.classList.add('ver'); clearTimeout(avisoT); avisoT = setTimeout(() => a.classList.remove('ver'), 3200); }
+  function luces() { const si = G.state.luces !== false; document.querySelectorAll('.oido').forEach(b => { b.setAttribute('aria-pressed', si); b.innerHTML = '<i></i>Luces con la música de tu PC'; b.title = 'Las luces siguen lo que suene en tu computadora, por ejemplo Spotify. No se graba nada.'; }); if (si) G.Oido.enciende(); else G.Oido.apaga(); }
+  G.on('musica', d => { if (d.si) aviso('Tu música mueve las luces'); });
   function title() { G.paused = false; D.clear(); G.start('clasico', true); show('titulo'); paint(); }
   function paint() {
     const S = G.state;
@@ -16,7 +19,7 @@
     $('ver').textContent = 'versión ' + G.VERSION_NAME; $('v-mus').value = S.music * 100; $('v-sfx').value = S.sfx * 100;
   }
   const skinText = k => G.state.seen.includes(k.id) ? (G.state.skin === k.id ? 'Tu skin: ' : '') + k.name : `${k.name}: ${k.how} (llevas ${k.val(G.state)})`;
-  function play() { G.jugado = true; cuenta = null; G.Sound.unlock(); G.paused = false; acc = 0; overT = 0; slow = 0; mouse = null; G.start(G.state.mode); show(''); hud(true); hint = G.state.games <= 3 ? 'Ve por la luz' : ''; $('pista').textContent = hint; }
+  function play() { G.jugado = true; cuenta = null; G.Sound.unlock(); G.paused = false; acc = 0; overT = 0; slow = 0; mouse = null; G.start(G.state.mode); show(''); hud(true); hint = G.state.games <= 3 ? 'Ve por la luz. Nunca te detienes' : ''; $('pista').textContent = hint; }
   function pause(v) { if (!G.run || G.run.demo || G.run.over) return; G.paused = v; show(v ? 'pausa' : ''); if (v) for (const k in keys) keys[k] = false; }
 
   // figuras del menú, vivas
@@ -43,7 +46,7 @@
   function dir() {
     let x = (any(RIGHT) ? 1 : 0) - (any(LEFT) ? 1 : 0), y = (any(DOWN) ? 1 : 0) - (any(UP) ? 1 : 0);
     if (x || y) { const l = Math.hypot(x, y); return { x: x / l, y: y / l }; }
-    if (mouse) { const w = D.toWorld(mouse.x, mouse.y), dx = w.x - G.run.p.x, dy = w.y - G.run.p.y, l = Math.hypot(dx, dy); if (l > 4) { const f = Math.min(1, l / 45); return { x: dx / l * f, y: dy / l * f }; } }
+    if (mouse) { const w = D.toWorld(mouse.x, mouse.y); return G.hacia(G.run.p, w.x, w.y); }
     return { x: 0, y: 0 };
   }
   addEventListener('keydown', e => {
@@ -63,6 +66,7 @@
     const b = e.target.closest('button'); if (!b) return; G.Sound.unlock(); G.Sound.click(); b.blur();
     if (b.dataset.m) { if (G.state.mode === b.dataset.m) return play(); G.state.mode = b.dataset.m; G.save(); paint(); }
     else if (b.dataset.s) { const k = G.SKINS.find(q => q.id === b.dataset.s); if (G.state.seen.includes(k.id)) { G.state.skin = k.id; G.save(); paint(); } else $('skin-t').textContent = skinText(k); }
+    else if (b.dataset.a === 'luces') { G.state.luces = G.state.luces === false; G.save(); luces(); }
     else if (b.dataset.a === 'jugar') play(); else if (b.dataset.a === 'menu') title(); else if (b.dataset.a === 'seguir') pause(false);
     else if (b.dataset.a === 'copiar') { const d = new Date(), t = document.createElement('textarea'); t.value = `ECO, reto del ${d.getDate()}/${d.getMonth() + 1}: ${G.state.daily.best} luces. ¿Me ganas?`; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); b.textContent = '¡Copiado!'; }
   });
@@ -82,12 +86,12 @@
     } else if (!r.over && !G.paused) {
       slow = Math.max(0, slow - dt); acc = Math.min(acc + dt * (slow > 0 ? 0.45 : 1), 0.1); const d = dir(); while (acc >= K.DT && !r.over) { G.step(r, d); acc -= K.DT; } k = acc / K.DT;
     } else if (r.over && G.sceneName === 'juego') { overT += dt; if (overT > 1.45) results(); }
-    if (G.sceneName === 'titulo') skinsAnim(dt); if (cuenta) cuenta(dt);
+    G.Oido.mide(dt); if (G.sceneName === 'titulo') skinsAnim(dt); if (cuenta) cuenta(dt);
     D.frame(r, G.paused ? 0 : r.over && !r.demo && overT < 0.6 ? dt * 0.3 : dt, Math.min(1, k));
   };
   function loop(t) { requestAnimationFrame(loop); const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t; if (!G.hold) G.tick(dt); }
 
   G.load(); if (G.unlock().length) G.save(); D.init(cv);
   $('skins').addEventListener('pointerover', e => { const b = e.target.closest('.skin'); if (b) $('skin-t').textContent = skinText(G.SKINS.find(k => k.id === b.dataset.s)); });
-  $('skins').addEventListener('pointerleave', () => { $('skin-t').textContent = skinText(G.SKINS.find(k => k.id === G.state.skin)); }); title(); requestAnimationFrame(loop);
+  $('skins').addEventListener('pointerleave', () => { $('skin-t').textContent = skinText(G.SKINS.find(k => k.id === G.state.skin)); }); title(); luces(); for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { if (G.state.luces !== false && G.Oido.estado === 'oye') G.Oido.enciende(); }); requestAnimationFrame(loop);
 })();
