@@ -1,24 +1,24 @@
 {
-  "version": 5,
+  "version": 6,
   "shell": 1,
-  "commit": "01dcc543318db52b88767dd6d529f8acc9644a0f",
-  "notes": "Versión 1.4.1: al apagar las luces con la música, se apagan de verdad",
+  "commit": "0aca3fb0ddfc3ca376505b5b4d5961ad86c0c68d",
+  "notes": "Versión 1.5: skin Bala, ojos nuevos y color del personaje a elegir",
   "files": {
     "css/estilo.css": {
-      "size": 9525,
-      "sha256": "6e978ebb671f6ec2ea9ab3d889d0d4bbe9eb2a14833e4d89298cfbdabbbd6fd3"
+      "size": 10343,
+      "sha256": "8d0c3cdf5e098c0fa1400f2ea4be3769cf119a0beca1bbed5fe811a93fa157a8"
     },
     "index.html": {
-      "size": 3128,
-      "sha256": "f9e11ba2171cd95721a59b1d733fb43239126be760b8c08dc7e27e4a279bc32c"
+      "size": 3334,
+      "sha256": "8a4af43fb9a0a9c9115e4d3694cc20da678b22fa87915610131208fa090d23da"
     },
     "js/dibujo.js": {
-      "size": 39053,
-      "sha256": "e10c116a28560235df6e37a34e5de6b7bb29065dac312edbfd273d46bef4852f"
+      "size": 44551,
+      "sha256": "01ddfbfedf8c727c52ec6285d67a9bdf5d6b31ba7cb57063302b7bf86b0acad0"
     },
     "js/juego.js": {
-      "size": 11650,
-      "sha256": "2514cdd95d042761c7282f2e916f942ccf8c0e8dc52460dd3b12deb5a46adb1b"
+      "size": 11827,
+      "sha256": "872c57548e5385a56849e867f1eca5c71ae2e81e70e7e7476bac617b1a171bed"
     },
     "js/oido.js": {
       "size": 7443,
@@ -29,12 +29,12 @@
       "sha256": "7de630585cc5a1b90233fd8e6289f3491fea7c155c645b851c1bf44eaa664623"
     },
     "js/ui.js": {
-      "size": 12503,
-      "sha256": "6149f2cb461c4b2bbd14233cfae6c5938f406a801c7197e10c2ceff5c4e5ebc6"
+      "size": 13763,
+      "sha256": "c2f8493cd287056a934083cbbfe46242f6b9d673322584088ce601d489a596a6"
     },
     "js/version.js": {
-      "size": 155,
-      "sha256": "d1eb369c1019e3f2626e771e3a0fe1efa9f8a441504a2ba5d7dffc263d2497ad"
+      "size": 153,
+      "sha256": "4eee89bfcbef116ff1cb889fb20e7eafbca4e43da3623de22fca9d58b13e3d41"
     }
   }
 }
