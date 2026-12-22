@@ -1,8 +1,9 @@
 // Oído de Eco: escucha lo que suena en la computadora (Spotify, el navegador…) y lo convierte en luz.
 // Solo mide el volumen por frecuencias en este momento: no graba, no guarda y no manda nada.
 (function () {
-  const G = window.G, O = G.Oido = { bombos: 0,  b: 0, m: 0, h: 0, golpe: 0, nivel: 0, resto: 0, oye: false, ajena: false, estado: 'apagado', barras: new Float32Array(48) };
+  const G = window.G, O = G.Oido = { bombos: 0, golpe: 0, c: { bombo: 0, bajo: 0, voz: 0, plat: 0, todo: 0 }, pega: { bombo: 0, bajo: 0, voz: 0, plat: 0, todo: 0 }, resto: 0, oye: false, ajena: false, estado: 'apagado', barras: new Float32Array(48) };
   let E = null, an = null, anK = null, anB = null, ondaK, ondaB, lento = 0, picoK = 1e-4, picoB2 = 1e-4, valle = 0, flujo = null, freq, onda, reintento = 0, pidiendo = false, quieto = 9, activa = 0, silencio = 0, propio = 0, ultimo = 9;
+  const lentos = {}, desde = {}; let aguanta = 0, antesP = 0, picoS = 0;
   const pico = [0, 0, 0], picoB = new Float32Array(48), crudo = new Float32Array(48);
   const puede = () => /Electron/.test(navigator.userAgent) && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
 
@@ -32,10 +33,13 @@
   O.mide = dt => {
     if (dt <= 0) return; if (reintento > 0 && (reintento -= dt) <= 0 && G.state.luces !== false) O.enciende();
     // apagado de verdad: ni la música de la PC ni la del juego mueven las luces
-    if (G.state.luces === false) { const q = Math.exp(-dt * 9); for (const k of ['b', 'm', 'h', 'golpe', 'nivel']) O[k] = O[k] < 0.004 ? 0 : O[k] * q; for (let i = 0; i < 48; i++) O.barras[i] = O.barras[i] < 0.004 ? 0 : O.barras[i] * q; O.oye = false; return; }
-    const cae = (k, v, sube, baja) => { O[k] += (v - O[k]) * Math.min(1, dt * (v > O[k] ? sube : baja)); };
-    const bajo = G.state.foco !== 'todo', rc = G.state.reac === undefined ? 0.6 : G.state.reac, vel = 0.35 + rc * 1.1;
-    ultimo += dt; O.golpe *= Math.exp(-dt * (2.6 + rc * 6.5)); let fuerte = 0;
+    if (G.state.luces === false) { const q = Math.exp(-dt * 9), cero = v => (v < 0.004 ? 0 : v * q); for (const k in O.c) O.c[k] = cero(O.c[k]); O.golpe = cero(O.golpe); for (let i = 0; i < 48; i++) O.barras[i] = cero(O.barras[i]); O.oye = false; return; }
+    const U = G.fx(), rc = U.oye.sens, sube = 3 * Math.pow(18, U.oye.sube), baja = 16 * Math.pow(0.04, U.oye.dura), piso = (1 - rc) * 0.3, expo = 2 - rc;
+    // cada canal entra y se apaga a la velocidad que escogió el jugador
+    const cae = (k, v) => { O.c[k] += (v - O.c[k]) * (1 - Math.exp(-dt * (v > O.c[k] ? sube : baja))); };
+    const oido = v => Math.pow(Math.min(1, Math.max(0, (v - piso) / (1 - piso))), expo);
+    const salta = (k, v) => { const l = lentos[k] || 0, d = v - l; lentos[k] = l + d * Math.min(1, dt * (d < 0 ? 12 : 5)); desde[k] = (desde[k] || 0) + dt; if (d > 0.45 - rc * 0.25 && v > 0.3 && desde[k] > 0.24) { desde[k] = 0; O.pega[k]++; } };
+    ultimo += dt; aguanta -= dt; if (aguanta <= 0) O.golpe *= Math.exp(-dt * Math.max(baja, 3)); let fuerte = 0;
     if (an && E.state === 'running') {
       const s = rms(an, onda); fuerte = s;
       // ¿hay música de fuera? cuando lo que suena supera seguido lo que está haciendo el juego
@@ -44,7 +48,7 @@
       if (!O.ajena && activa > 0.8) { O.ajena = true; silencio = 0; G.Sound.cede(true); G.emit('musica', { si: true }); } else if (O.ajena && silencio > 2) { O.ajena = false; activa = 0; G.Sound.cede(false); G.emit('musica', { si: false }); }
     }
     O.oye = fuerte > 0.0015; quieto = O.oye ? 0 : quieto + dt;
-    if (!O.oye) { const p = G.Sound.pulse(); cae('b', p * 0.6, 30, 5); cae('m', 0, 9, 5); cae('h', 0, 9, 5); cae('nivel', p * 0.35, 20, 4); if (p > O.golpe) O.golpe = p; for (let i = 0; i < 48; i++) O.barras[i] *= Math.exp(-dt * 6); return; }
+    if (!O.oye) { const p = G.Sound.pulse(); if (p > 0.6 && antesP <= 0.6) { O.pega.bombo++; O.pega.todo++; aguanta = (1 - U.oye.sube) * 0.2; } antesP = p; if (p > O.golpe) O.golpe = p; cae('bombo', O.golpe); cae('bajo', p * 0.6); cae('voz', 0); cae('plat', 0); cae('todo', p * 0.6); for (let i = 0; i < 48; i++) O.barras[i] *= Math.exp(-dt * 6); return; }
     an.getFloatFrequencyData(freq); const paso = E.sampleRate / an.fftSize, olvida = Math.exp(-dt / 3.5);
     const banda = (a, b) => { const i0 = Math.max(1, Math.floor(a / paso)), i1 = Math.max(i0 + 1, Math.ceil(b / paso)); let t = 0; for (let i = i0; i < i1; i++) t += Math.pow(10, Math.max(-140, freq[i]) / 20); return t / Math.sqrt(i1 - i0); };
     // cada banda se compara con su propio máximo reciente: responde igual con el volumen alto o bajo
@@ -52,12 +56,15 @@
     // bombo: subida brusca de lo más grave. Con más reactividad, basta una subida más chica
     const s0 = fuerte, ek = rms(anK, ondaK), eb = rms(anB, ondaB); picoK = Math.max(ek, picoK * Math.exp(-dt / 2.2), s0 * 0.15, 1e-4); picoB2 = Math.max(eb, picoB2 * Math.exp(-dt / 2.2), s0 * 0.15, 1e-4);
     const k = ek / picoK, salto = (ek - lento) / picoK; lento += (ek - lento) * Math.min(1, dt * (ek < lento ? 22 : 7));
-    if (k > 0.3 && salto > 0.42 - rc * 0.3 && ultimo > 0.3 - rc * 0.16) { ultimo = 0; O.golpe = Math.min(1, 0.55 + k * 0.45); O.bombos++; G.emit('golpe', { f: O.golpe }); }
+    // un golpe cuenta si se parece a los más fuertes de los últimos segundos: así una nota de bajo no pasa por bombo
+    picoS = Math.max(salto, picoS * Math.exp(-dt / 4)); if (k > 0.3 && salto > Math.max(0.42 - rc * 0.2, picoS * (0.9 - rc * 0.36)) && ultimo > 0.3 - rc * 0.14) { ultimo = 0; O.golpe = Math.min(1, 0.55 + k * 0.45); aguanta = (1 - U.oye.sube) * 0.2; O.bombos++; O.pega.bombo++; }
     // bajo: se le resta su propio piso, para que un bajo sostenido también se vea moverse
     const n = eb / picoB2; valle += (n - valle) * Math.min(1, dt * (n < valle ? 14 : 0.7)); const linea = Math.min(1, Math.max(0, (n - valle * 0.75) / Math.max(0.25, 1 - valle * 0.75)));
-    if (bajo) { cae('b', Math.min(1, linea * 0.7 + O.golpe * 0.6), 40 * vel, 9 * vel); cae('m', O.golpe * 0.75 + linea * 0.25, 40 * vel, 9 * vel); cae('h', O.golpe * 0.55, 40 * vel, 10 * vel); cae('nivel', O.golpe * 0.65 + linea * 0.35, 34 * vel, 7 * vel); }
-    else { cae('b', v[0], 30 * vel, 7.5 * vel); cae('m', v[1], 20 * vel, 6.5 * vel); cae('h', v[2], 28 * vel, 8.5 * vel); cae('nivel', v[0] * 0.5 + v[1] * 0.35 + v[2] * 0.15, 17 * vel, 4.5 * vel); }
+    const vz = oido(v[1]), pl = oido(v[2]), bj = oido(linea), td = Math.min(1, bj * 0.35 + O.golpe * 0.3 + vz * 0.35 + pl * 0.15);
+    cae('bombo', O.golpe); cae('bajo', bj); cae('voz', vz); cae('plat', pl); cae('todo', td); salta('bajo', linea); salta('voz', v[1]); salta('plat', v[2]); salta('todo', td);
     let mx = 0; for (let i = 0; i < 48; i++) { const a = 45 * Math.pow(240, i / 48); crudo[i] = banda(a, a * 1.121); mx = Math.max(mx, crudo[i]); }
-    for (let i = 0; i < 48; i++) { picoB[i] = Math.max(crudo[i], picoB[i] * olvida, mx * 0.12, 1e-4); const u = Math.pow(crudo[i] / picoB[i], 1.5), g = Math.max(0, 1 - i / 20), y = bajo ? Math.min(1, u * (0.22 + g * 0.6) + O.golpe * (0.25 + g * 0.45)) : u; O.barras[i] += (y - O.barras[i]) * Math.min(1, dt * (y > O.barras[i] ? 32 : 9) * vel); }
+    // las barras muestran todo el sonido, o le dan más peso a la parte que se escogió
+    const src = U.ef.barras.src, val = src === 'todo' ? 0 : O.c[src], peso = i => (src === 'voz' ? Math.max(0, 1 - Math.abs(i - 25) / 13) : src === 'plat' ? Math.max(0, (i - 28) / 19) : Math.max(0, 1 - i / 20));
+    for (let i = 0; i < 48; i++) { picoB[i] = Math.max(crudo[i], picoB[i] * olvida, mx * 0.12, 1e-4); const u = oido(Math.pow(crudo[i] / picoB[i], 0.9)), g = src === 'todo' ? 0 : peso(i), y = src === 'todo' ? u : Math.min(1, u * (0.15 + g * 0.6) + val * (0.12 + g * 0.5)); O.barras[i] += (y - O.barras[i]) * (1 - Math.exp(-dt * (y > O.barras[i] ? sube : baja * 1.2))); }
   };
 })();

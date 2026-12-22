@@ -13,8 +13,8 @@
     <h1><span>ECO</span><i aria-hidden="true">ECO</i><i aria-hidden="true">ECO</i><i aria-hidden="true">ECO</i></h1>
     <p class="lema">Toma las luces. Esquívate a ti mismo.</p>
     <div id="modos"></div>
-    <button class="gran" data-a="jugar">Jugar</button>
-    <div id="skins"></div><p id="skin-t"></p>
+    <div class="fila"><button class="gran" data-a="jugar">Jugar</button><button class="sec" data-a="tabla" id="t-tab">Tabla de hoy</button></div>
+    <div id="skins"></div><div id="estelas" hidden></div><div id="pesta"><button class="pes" data-p="skins">Skins</button><button class="pes" data-p="estelas">Estelas</button><p id="skin-t"></p></div>
     <div id="colores" role="group" aria-label="Color de tu personaje"><span>Tu color</span><div id="muestras"></div><input id="v-col" type="range" min="0" max="359" aria-label="Cualquier otro color"></div>
     <p class="teclas">Muévete con las flechas, WASD o manteniendo el clic · Nunca te detienes · Espacio para empezar</p>
     <button class="oido" data-a="musica">Luces y música</button><span id="ver"></span>
@@ -25,19 +25,36 @@
     <div class="fila"><button class="gran" data-a="seguir">Seguir</button><button class="sec" data-a="musica">Luces y música</button><button class="sec" data-a="menu">Salir al menú</button></div>
   </section>
   <section class="pant" id="musica">
-    <h2>Luces y música</h2>
-    <button class="oido" data-a="luces" aria-pressed="true"></button>
-    <p id="mu-e" class="teclas" role="status"></p>
-    <div id="focos" role="group" aria-label="Las luces siguen"><button class="foco" data-f="bajo"><b>Bajo y bombo</b><span>Las luces pegan con cada golpe y con el bajo</span></button><button class="foco" data-f="todo"><b>Toda la música</b><span>También siguen la voz, la melodía y los platillos</span></button></div>
-    <div class="vol lum"><label for="v-efe">Cantidad de efecto</label><input id="v-efe" type="range" min="0" max="100"><output id="o-efe"></output><label for="v-rea">Reactividad</label><input id="v-rea" type="range" min="0" max="100"><output id="o-rea"></output></div>
-    <p class="teclas">Pon una canción y mueve los controles: el fondo te enseña cómo queda</p>
+    <div id="mu-c">
+      <h2>Luces y música</h2>
+      <p id="mu-e" role="status"></p>
+      <div id="medidor" aria-hidden="true"></div>
+      <h3>Estilo</h3>
+      <div id="estilos" role="group" aria-label="Estilo de luces"></div>
+      <button class="sec" id="mu-p" data-a="personaliza" aria-expanded="false" aria-controls="mu-d">Personalizar</button>
+      <div id="mu-d" hidden>
+        <p class="nota" id="mu-n">Lo que muevas aquí se guarda en «El mío»</p>
+        <h3>Efectos</h3>
+        <div id="efectos"></div>
+        <h3>Cómo escucha</h3>
+        <div id="oye"></div>
+        <div class="fila"><button class="sec" data-a="restablece">Restablecer</button><button class="sec" data-a="recupera" id="mu-r">Recuperar el anterior</button></div>
+      </div>
+    </div>
     <button class="gran" data-a="listo">Listo</button>
   </section>
   <section class="pant" id="final">
-    <h2 id="r-t"></h2><div id="r-n"></div><div id="r-l"></div><p id="r-e"></p><div id="r-s"></div><div id="r-u"></div>
-    <div class="fila"><button class="gran" data-a="jugar">Otra vez</button><button class="sec" data-a="copiar" id="r-c"></button><button class="sec" data-a="menu">Menú</button></div>
+    <h2 id="r-t"></h2><div id="r-n"></div><div id="r-l"></div><p id="r-e"></p><div id="r-s"></div><div id="r-u"></div><p id="r-p" role="status"></p>
+    <div class="fila"><button class="gran" data-a="jugar">Otra vez</button><button class="sec" data-a="tabla" id="r-c">Tabla de hoy</button><button class="sec" data-a="menu">Menú</button></div>
     <p class="teclas">Espacio para repetir · Esc para el menú</p>
   </section>
-  <script src="js/version.js"></script><script src="js/juego.js"></script><script src="js/dibujo.js"></script><script src="js/sonido.js"></script><script src="js/oido.js"></script><script src="js/ui.js"></script>
+  <section class="pant" id="tabla">
+    <h2>Reto de hoy</h2>
+    <p id="tb-e" role="status"></p>
+    <ol id="tb-l"></ol>
+    <form id="tb-f"><label for="tb-n">Tu apodo</label><input id="tb-n" type="text" maxlength="14" autocomplete="off" spellcheck="false"><button class="sec">Guardar</button><p id="tb-m" role="alert"></p></form>
+    <div class="fila"><button class="gran" data-a="reto">Jugar el reto</button><button class="sec" data-a="apodo" id="tb-c">Cambiar apodo</button><button class="sec" data-a="cierra">Volver</button></div>
+  </section>
+  <script src="js/version.js"></script><script src="js/juego.js"></script><script src="js/dibujo.js"></script><script src="js/sonido.js"></script><script src="js/oido.js"></script><script src="js/tabla.js"></script><script src="js/ui.js"></script>
 </body>
 </html>
