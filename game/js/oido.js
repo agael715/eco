@@ -31,6 +31,8 @@
   // una vez por cuadro
   O.mide = dt => {
     if (dt <= 0) return; if (reintento > 0 && (reintento -= dt) <= 0 && G.state.luces !== false) O.enciende();
+    // apagado de verdad: ni la música de la PC ni la del juego mueven las luces
+    if (G.state.luces === false) { const q = Math.exp(-dt * 9); for (const k of ['b', 'm', 'h', 'golpe', 'nivel']) O[k] = O[k] < 0.004 ? 0 : O[k] * q; for (let i = 0; i < 48; i++) O.barras[i] = O.barras[i] < 0.004 ? 0 : O.barras[i] * q; O.oye = false; return; }
     const cae = (k, v, sube, baja) => { O[k] += (v - O[k]) * Math.min(1, dt * (v > O[k] ? sube : baja)); };
     const bajo = G.state.foco !== 'todo', rc = G.state.reac === undefined ? 0.6 : G.state.reac, vel = 0.35 + rc * 1.1;
     ultimo += dt; O.golpe *= Math.exp(-dt * (2.6 + rc * 6.5)); let fuerte = 0;
