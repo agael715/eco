@@ -1,36 +1,36 @@
 {
-  "version": 1,
+  "version": 2,
   "shell": 1,
-  "commit": "f4f3db610f2008a2c2d34fcb0f9154999f1e3890",
-  "notes": "Versión 1.1: primera versión pública",
+  "commit": "cb27caa66fed545d751cf90890905c0f0fe62d66",
+  "notes": "Versión 1.2: 11 skins nuevas y progreso para ganarlas",
   "files": {
     "css/estilo.css": {
-      "size": 7336,
-      "sha256": "005c796b2d03708030388e267dcb137ab3234f03c7e2bb525823733b0843fed2"
+      "size": 7597,
+      "sha256": "6e8f0a9fa38f12604ad7faee0057e14ba3be70237635d4112013e2b0e4d3cf48"
     },
     "index.html": {
       "size": 2010,
       "sha256": "2ea0dc889ebbfe814b01e19f12ebcd2200defec627082c00e1b9ee28bd784ab1"
     },
     "js/dibujo.js": {
-      "size": 31067,
-      "sha256": "d4654096746304ebb573078421a29e02d41a18c388c42f5fe19e3f1bd6fbcd31"
+      "size": 37396,
+      "sha256": "7c4118460b3d194f42065da676872d4c71839b3f6e44d3749440e9471fbf8def"
     },
     "js/juego.js": {
-      "size": 8328,
-      "sha256": "a5cbce7f592ff1495194a3226f7dc8a6eddebd82fc8e2ebd3ac3b3b28a148013"
+      "size": 9650,
+      "sha256": "32fb71540a9be87947eab0a764c42fe8e708e617c9b523ca4bb15b8e75673e9d"
     },
     "js/sonido.js": {
       "size": 5107,
       "sha256": "6c9d7af1acf129981731d4f2e074e80b0d5154cd4ec2f9771da3f5e650941146"
     },
     "js/ui.js": {
-      "size": 9311,
-      "sha256": "101bd95a611c0caab3624db2c425a1535bf430d0563b7246ca6363dd486b185d"
+      "size": 9824,
+      "sha256": "d9adecf96d75944ec60e64c51a9d53438c4303eced626bce0934ed433cbaed67"
     },
     "js/version.js": {
       "size": 153,
-      "sha256": "2307312f7463fa2e9a72f2007b945132cee93262aa681f5d014d61e3e97faf79"
+      "sha256": "8ac3c5e8de62cf78343204ff79f67c4ffb511f2dc8a3c8ad3b70a5898d1cb148"
     }
   }
 }
