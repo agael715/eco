@@ -1,44 +1,56 @@
 {
-  "version": 7,
+  "version": 8,
   "shell": 1,
-  "commit": "610c5bb708077de7d4f9dc7e3a439592a149f213",
-  "notes": "Eco 1.8: luces configurables, tabla del Reto del día, skins y estelas nuevas",
+  "commit": "1cbb69fef4faedbbcac38a38101491211e01c2d8",
+  "notes": "Eco 1.9: versión para celular con joystick, partida sincronizada con la computadora y más fluidez",
   "files": {
     "css/estilo.css": {
-      "size": 14696,
-      "sha256": "399322c30435ac12f9993a60a46eaad44ba3cf8c3f44e0629d0e2655c7deb506"
+      "size": 15809,
+      "sha256": "0bbb1d7e4d0ee00d564bd2a87fe446dfb1c9a487a3af4dc9622d8221f8b74b33"
+    },
+    "css/movil.css": {
+      "size": 11491,
+      "sha256": "a1bd2fa7f3283737205cd897cd98c76278d04e4a86bfb65c668df0a6ac968b12"
     },
     "index.html": {
-      "size": 4148,
-      "sha256": "347309479de57f04b4669f18c198f53e9cb6e895e91fe7e46d1da5eacf032847"
+      "size": 5248,
+      "sha256": "66f6e4e6fe451a051e49b955e2fa05f59e4c2d3f1438576b897b83ba4aac1e1a"
     },
     "js/dibujo.js": {
-      "size": 62752,
-      "sha256": "8d01780b20bd9cc3705100c7563a6c23a184d948d6aced8776bb946fd0ae5d12"
+      "size": 71605,
+      "sha256": "a7502cef55fd14df203008331a34b9b732c77c679663d2532aef7caa3ec27ce9"
     },
     "js/juego.js": {
-      "size": 17303,
-      "sha256": "a70fe0e63747972f67ed172a9ae619ebefbfead6fe1e21ae278b4300d00ce848"
+      "size": 17950,
+      "sha256": "7fbba37c8b0e930e16278410e6b62df15cc04d668881feca406ea7cb819c6397"
+    },
+    "js/movil.js": {
+      "size": 16764,
+      "sha256": "d07501f488e134bb5afb4c0bfa1469608095c444c87c77a3d81b9e31ff5fd7c5"
+    },
+    "js/nube.js": {
+      "size": 6825,
+      "sha256": "b6a6d765f1d85748eb30ca4903f37506b0c7d7984784ce6b6b4ab5a19e12c9fe"
     },
     "js/oido.js": {
-      "size": 8581,
-      "sha256": "b234dc5d40cf6530211e2f0a2eded4ff8ff573f9e0ccb85f80cf6406beae8b34"
+      "size": 9337,
+      "sha256": "f53a9810b72265dd2987429bdca43abd18271b3fa80f2e990299407300011991"
     },
     "js/sonido.js": {
-      "size": 5392,
-      "sha256": "7de630585cc5a1b90233fd8e6289f3491fea7c155c645b851c1bf44eaa664623"
+      "size": 6010,
+      "sha256": "586f72ad6139d1a2a6f67a937017b5f03055a8b6217ea13756b673e66a50aac1"
     },
     "js/tabla.js": {
       "size": 2018,
       "sha256": "12888c33efd5609df144d40ac97e2b7607440bf524af0f59cf8f9afe89853959"
     },
     "js/ui.js": {
-      "size": 22992,
-      "sha256": "7c4b1c42415e5c1f32fee9df82ca0cfdc7c0bf9b99560d4d516d4cc6ac180701"
+      "size": 28558,
+      "sha256": "3c70d0ac57a5e41d8a9f580b73836787c52d459fc672996ae3bc67995970253f"
     },
     "js/version.js": {
       "size": 153,
-      "sha256": "93e05e20b6c38e6f58ed50a3883120e7296f1113045a6a8bd5777e64ed0ef4db"
+      "sha256": "4c7b6990ab0c0e666fb8cd48481c8ce49d1df13d05976d7b4b087db3f521d8a6"
     }
   }
 }
