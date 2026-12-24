@@ -3,7 +3,7 @@
 (function () {
   const G = window.G, O = G.Oido = { bombos: 0, golpe: 0, c: { bombo: 0, bajo: 0, voz: 0, plat: 0, todo: 0 }, pega: { bombo: 0, bajo: 0, voz: 0, plat: 0, todo: 0 }, resto: 0, oye: false, ajena: false, estado: 'apagado', barras: new Float32Array(48) };
   let E = null, an = null, anK = null, anB = null, ondaK, ondaB, lento = 0, picoK = 1e-4, picoB2 = 1e-4, valle = 0, flujo = null, freq, onda, reintento = 0, pidiendo = false, quieto = 9, activa = 0, silencio = 0, propio = 0, ultimo = 9;
-  const lentos = {}, desde = {}; let aguanta = 0, antesP = 0, picoS = 0;
+  const lentos = {}, desde = {}, antesM = {}; let aguanta = 0, antesP = 0, picoS = 0;
   const pico = [0, 0, 0], picoB = new Float32Array(48), crudo = new Float32Array(48);
   const puede = () => /Electron/.test(navigator.userAgent) && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
 
@@ -48,6 +48,11 @@
       if (!O.ajena && activa > 0.8) { O.ajena = true; silencio = 0; G.Sound.cede(true); G.emit('musica', { si: true }); } else if (O.ajena && silencio > 2) { O.ajena = false; activa = 0; G.Sound.cede(false); G.emit('musica', { si: false }); }
     }
     O.oye = fuerte > 0.0015; quieto = O.oye ? 0 : quieto + dt;
+    if (!O.oye && G.tactil) { // el celular no puede oír otras aplicaciones: sigue cada parte de la música del juego
+      const f = 0.2 + rc * 0.8, P = { bombo: G.Sound.pulse(), bajo: G.Sound.parte('bajo') * 0.75, voz: G.Sound.parte('voz'), plat: G.Sound.parte('plat') }; P.todo = Math.max(P.bombo, P.bajo * 0.7, P.voz * 0.6, P.plat * 0.5);
+      for (const k in P) { const v = Math.min(1, P[k] * f); if (v > 0.4 && (antesM[k] || 0) <= 0.4) O.pega[k]++; antesM[k] = v; cae(k, v); } O.golpe = O.c.bombo;
+      const src = U.ef.barras.src; for (let i = 0; i < 48; i++) { const v = O.c[src] * (0.35 + 0.65 * Math.abs(Math.sin(i * 1.7 + ultimo * 2))) * (1 - i / 80); O.barras[i] += (v - O.barras[i]) * (1 - Math.exp(-dt * 14)); } return;
+    }
     if (!O.oye) { const p = G.Sound.pulse(); if (p > 0.6 && antesP <= 0.6) { O.pega.bombo++; O.pega.todo++; aguanta = (1 - U.oye.sube) * 0.2; } antesP = p; if (p > O.golpe) O.golpe = p; cae('bombo', O.golpe); cae('bajo', p * 0.6); cae('voz', 0); cae('plat', 0); cae('todo', p * 0.6); for (let i = 0; i < 48; i++) O.barras[i] *= Math.exp(-dt * 6); return; }
     an.getFloatFrequencyData(freq); const paso = E.sampleRate / an.fftSize, olvida = Math.exp(-dt / 3.5);
     const banda = (a, b) => { const i0 = Math.max(1, Math.floor(a / paso)), i1 = Math.max(i0 + 1, Math.ceil(b / paso)); let t = 0; for (let i = i0; i < i1; i++) t += Math.pow(10, Math.max(-140, freq[i]) / 20); return t / Math.sqrt(i1 - i0); };

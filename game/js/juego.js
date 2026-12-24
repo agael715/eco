@@ -1,7 +1,7 @@
 // Reglas de Eco, sin dibujo ni sonido. Todo corre a paso fijo para que cada eco repita exactamente tu camino.
 (function () {
   const G = window.G;
-  const HZ = 120, DT = 1 / HZ, W = 1600, H = 900;
+  const HZ = 120, DT = 1 / HZ, H = 900; let W = 1600; // el celular usa un campo un poco más ancho (menos en el Reto, que es igual para todos)
   const K = G.K = {
     HZ, DT, W, H, R: 17, SPEED: 480, ACCEL: 13, HIT: 26, NEAR: 58, LIGHT_R: 26, BIRTH: 1,
     LIGHT_MIN_D: 520, TIME0: 8, TIME_MIN: 5, TIME_STEP: 0.12, FREEZE: 2.6, NEAR_BONUS: 0.5,
@@ -39,11 +39,12 @@
   // ---- partida guardada ----
   const KEY = 'eco_save_v1';
   G.today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
-  const fresh = () => ({ eco: 1, lastSeen: 0, best: { clasico: 0, memoria: 0 }, daily: { day: 0, best: 0, tries: 0, t: 0, enviado: 0 }, apodo: '', id: '', games: 0, lights: 0, nears: 0, skin: 'orbe', color: '#5fe0ff', estela: 'luz', seen: ['orbe'], music: 0.6, sfx: 0.8, mode: 'clasico', luces: true, foco: 'bajo', efecto: 0.6, reac: 0.6, fx: null });
+  const fresh = () => ({ eco: 1, lastSeen: 0, best: { clasico: 0, memoria: 0 }, daily: { day: 0, best: 0, tries: 0, t: 0, enviado: 0 }, apodo: '', id: '', games: 0, lights: 0, nears: 0, skin: 'orbe', color: '#5fe0ff', estela: 'luz', seen: ['orbe'], music: 0.6, sfx: 0.8, mode: 'clasico', luces: true, foco: 'bajo', efecto: 0.6, reac: 0.6, fx: null, nube: null, joy: { lado: 'izq', forma: 'fijo', tam: 0.5, trans: 0.35, sens: 0.6 }, vibra: true, graf: 'fluido', grafN: 0 });
   G.load = () => {
     const s = fresh();
     try { const o = JSON.parse(localStorage.getItem(KEY)); if (o) for (const k in s) if (o[k] !== undefined) s[k] = s[k] && typeof s[k] === 'object' && !Array.isArray(s[k]) ? Object.assign(s[k], o[k]) : o[k]; } catch (e) { console.warn('partida ilegible', e); }
     if (!/^#[0-9a-f]{6}$/i.test(s.color)) s.color = '#5fe0ff';
+    { const j = s.joy; if (j.lado !== 'der') j.lado = 'izq'; if (j.forma !== 'libre') j.forma = 'fijo'; j.tam = num(j.tam, 0.5); j.trans = num(j.trans, 0.35); j.sens = num(j.sens, 0.6); s.graf60 = s.graf60 === true; if (s.graf !== 'bonito') s.graf = 'fluido'; if (![0, 1, 2, 3].includes(s.grafN)) s.grafN = 0; }
     s.fx = sanaFx(s.fx, s); s.luces = s.fx.estilo !== 'apagado';
     G.state = s; if (!G.tieneEstela(s.estela)) s.estela = 'luz'; dayCheck();
   };
@@ -124,7 +125,7 @@
   }
 
   G.start = (mode, demo) => {
-    dayCheck();
+    dayCheck(); const ancho = mode === 'diario' || !G.ancho ? 1600 : G.ancho(); if (ancho !== W) { W = K.W = ancho; G.emit('campo'); }
     const seed = mode === 'diario' ? G.today() * 7 + 13 : (Math.random() * 4294967296) >>> 0;
     const run = { mode, dia: G.today(), demo: !!demo, rng: G.rng(seed), t: 0, p: { x: W / 2, y: H / 2, vx: 0, vy: 0, px: W / 2, py: H / 2 }, rec: [W / 2, H / 2], echoes: [], born: 0, spots: [{ x: W / 2, y: H / 2 }],
       score: 0, taken: 0, nears: 0, freeze: 0, over: false, killer: null, best0: demo ? 0 : G.bestOf(mode), record: false };

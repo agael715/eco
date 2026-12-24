@@ -1,13 +1,14 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Eco</title>
-  <link rel="stylesheet" href="css/estilo.css">
+  <link rel="stylesheet" href="css/estilo.css"><link rel="stylesheet" href="css/movil.css">
 </head>
 <body>
   <canvas id="lienzo"></canvas>
   <div id="hud"><div>Luces <b id="h-luces">0</b></div><div class="mid"><span id="h-modo"></span> · <b id="h-ecos">0</b> ecos</div><div class="rec"><span id="h-rec-l">Récord</span> <b id="h-rec">0</b></div></div>
+  <button id="b-pausa" data-a="pausa" aria-label="Pausa"><i></i><i></i></button>
   <div id="pista" aria-live="polite"></div>
   <section class="pant" id="titulo">
     <h1><span>ECO</span><i aria-hidden="true">ECO</i><i aria-hidden="true">ECO</i><i aria-hidden="true">ECO</i></h1>
@@ -17,7 +18,7 @@
     <div id="skins"></div><div id="estelas" hidden></div><div id="pesta"><button class="pes" data-p="skins">Skins</button><button class="pes" data-p="estelas">Estelas</button><p id="skin-t"></p></div>
     <div id="colores" role="group" aria-label="Color de tu personaje"><span>Tu color</span><div id="muestras"></div><input id="v-col" type="range" min="0" max="359" aria-label="Cualquier otro color"></div>
     <p class="teclas">Muévete con las flechas, WASD o manteniendo el clic · Nunca te detienes · Espacio para empezar</p>
-    <button class="oido" data-a="musica">Luces y música</button><span id="ver"></span>
+    <div id="pie"><button class="oido" data-a="musica">Luces y música</button><button class="oido" data-a="nube" id="b-nube"></button></div><span id="ver"></span>
   </section>
   <section class="pant" id="pausa">
     <h2>Pausa</h2>
@@ -55,6 +56,15 @@
     <form id="tb-f"><label for="tb-n">Tu apodo</label><input id="tb-n" type="text" maxlength="14" autocomplete="off" spellcheck="false"><button class="sec">Guardar</button><p id="tb-m" role="alert"></p></form>
     <div class="fila"><button class="gran" data-a="reto">Jugar el reto</button><button class="sec" data-a="apodo" id="tb-c">Cambiar apodo</button><button class="sec" data-a="cierra">Volver</button></div>
   </section>
-  <script src="js/version.js"></script><script src="js/juego.js"></script><script src="js/dibujo.js"></script><script src="js/sonido.js"></script><script src="js/oido.js"></script><script src="js/tabla.js"></script><script src="js/ui.js"></script>
+  <section class="pant" id="nube">
+    <h2>La misma partida en tus aparatos</h2>
+    <p id="nu-e" role="status"></p>
+    <div id="nu-c">
+      <div class="caja"><h3 id="nu-t1"></h3><div id="nu-cod" aria-live="polite"></div><p class="nota" id="nu-v"></p><button class="sec" data-a="nu-da" id="nu-da">Dame un código</button></div>
+      <form class="caja" id="nu-f"><h3><label for="nu-n">Tengo un código</label></h3><input id="nu-n" type="text" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC 123"><p id="nu-m" role="alert"></p><button class="sec">Conectar</button></form>
+    </div>
+    <div class="fila"><button class="gran" data-a="nu-listo">Listo</button><button class="sec" data-a="nu-suelta" id="nu-s">Desconectar este aparato</button></div>
+  </section>
+  <script src="js/version.js"></script><script src="js/juego.js"></script><script src="js/dibujo.js"></script><script src="js/sonido.js"></script><script src="js/oido.js"></script><script src="js/tabla.js"></script><script src="js/nube.js"></script><script src="js/movil.js"></script><script src="js/ui.js"></script>
 </body>
 </html>

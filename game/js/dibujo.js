@@ -1,7 +1,7 @@
 // Dibujo de Eco: neón con resplandor real (capa de luz a baja resolución que se difumina y se suma), personajes con ojos y cámara.
 (function () {
-  const G = window.G, K = G.K, W = K.W, H = K.H, TAU = Math.PI * 2;
-  const FONT = '"Bahnschrift", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif';
+  const G = window.G, K = G.K, H = K.H, TAU = Math.PI * 2;
+  let W = K.W; const FONT = '"Bahnschrift", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif';
   const COL0 = ['#ff5f8f', '#ff9a3c', '#b07bff', '#59e08a', '#ff6bd6', '#f2d14b', '#5f8dff', '#ff7a5c'], COL = G.COL = COL0.slice();
   const LIGHT = G.LIGHT = { normal: '#ffe66b', hielo: '#8fe6ff', doble: '#ffb52e', olvido: '#c9a2ff' };
   const INK = '#0b0f2a'; let ME = '#5fe0ff', alegre = 0; // ME: el color que escogió el jugador
@@ -9,7 +9,7 @@
   const PAL = [['#0a0e2c', '#1b2560', '#6a86ff'], ['#140a30', '#351a66', '#a873ff'], ['#051d2a', '#0b4356', '#3fd9d3'], ['#210828', '#551649', '#ff6bc4'], ['#230b12', '#5c1f22', '#ff8a5c'], ['#051f1a', '#0c4a3a', '#4ff0a6']];
   const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.25 : 1;
   const D = G.Draw = {}, F = {}; for (const k of G.FX) F[k] = 0; // cuánto se mueve ahora cada efecto con la música
-  let cv, c, S = 1, ox = 0, oy = 0, vw = 0, vh = 0, time = 0, flash = 0, flashC = '#fff', trauma = 0, kick = 0, stage = 0, prev = 0, mix = 1, intro = 1, deadT = 0, layers = [], deadAt = null, tense = 0;
+  let GX = 32, GY = 18, cv, c, S = 1, ox = 0, oy = 0, vw = 0, vh = 0, time = 0, flash = 0, flashC = '#fff', trauma = 0, kick = 0, stage = 0, prev = 0, mix = 1, intro = 1, deadT = 0, layers = [], deadAt = null, tense = 0;
   const glows = {}, parts = [], shards = [], rings = [], texts = [], waves = [], tail = [], walls = [];
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), out3 = k => 1 - Math.pow(1 - k, 3), back = k => Math.max(0, 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2));
@@ -26,17 +26,29 @@
   const nebula = (x, X, Y, r, [R, g, b], a) => { const q = x.createRadialGradient(X, Y, 0, X, Y, r); for (let i = 0; i <= 5; i++) q.addColorStop(i / 5, `rgba(${R},${g},${b},${Math.pow(1 - i / 5, 2.2) * a})`); x.fillStyle = q; x.fillRect(X - r, Y - r, r * 2, r * 2); };
   const halo = (x, X, Y, r, col, a) => { x.globalAlpha = a; x.drawImage(glow(col), X - r, Y - r, r * 2, r * 2); x.globalAlpha = 1; };
 
+  // figuras ya hechas para «Más fluido»: pegar una imagen cuesta mucho menos que trazarla en cada cuadro
+  const hechas = new Map(); const figura = (id, z, f) => { let g = hechas.get(id); if (!g) { if (hechas.size > 80) hechas.clear(); g = document.createElement('canvas'); g.width = g.height = z; f(g.getContext('2d'), z / 2); hechas.set(id, g); } return g; };
+  const bola = col => figura('b' + col, 48, (x, m) => { x.fillStyle = col; x.beginPath(); x.arc(m, m, m - 1, 0, TAU); x.fill(); });
+  const cuerpo = col => figura('c' + col, 96, (x, m) => { const r = m - 2; x.translate(m, m); x.fillStyle = col; x.beginPath(); x.arc(0, 0, r, 0, TAU); x.fill(); x.fillStyle = 'rgba(255,255,255,.75)'; x.beginPath(); x.ellipse(-r * 0.3, -r * 0.5, r * 0.34, r * 0.17, -0.5, 0, TAU); x.fill(); });
+  const rayitos = col => figura('r' + col, 256, (x, m) => { x.translate(m, m); x.fillStyle = col; for (let i = 0; i < 4; i++) { x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(0.16) * 42, -Math.sin(0.16) * 42); x.lineTo(m - 2, 0); x.lineTo(Math.cos(0.16) * 42, Math.sin(0.16) * 42); x.closePath(); x.fill(); x.rotate(Math.PI / 2); } });
+
+  // gráficos del celular: «Más fluido» pinta menos puntos y menos adornos, y baja otro poco solo si el aparato no alcanza
+  let ligero = false; const calidad = () => { ligero = !!G.tactil && G.state.graf !== 'bonito'; GX = ligero ? 16 : 32; GY = ligero ? 9 : 18; return !G.tactil ? 2 : ligero ? [1.5, 1.25, 1, 0.8][G.state.grafN] : 1.75; };
+  G.on('campo', () => { W = K.W; if (cv) D.resize(); });
+
   D.init = canvas => { cv = canvas; c = cv.getContext('2d', { alpha: false }); D.resize(); addEventListener('resize', D.resize); };
   D.resize = () => {
-    const d = Math.min(devicePixelRatio || 1, 2); vw = innerWidth; vh = innerHeight; cv.width = Math.max(1, Math.round(vw * d)); cv.height = Math.max(1, Math.round(vh * d));
-    const top = Math.min(84, vh * 0.12), m = Math.min(26, vw * 0.02); S = Math.max(0.05, Math.min((vw - m * 2) / W, (vh - top - m) / H));
-    ox = (vw - W * S) / 2; oy = top + (vh - top - m - H * S) / 2; D.dpr = d;
-    layers = [3, 6, 12, 24].map(n => { const g = document.createElement('canvas'); g.width = Math.max(1, Math.ceil(vw / n)); g.height = Math.max(1, Math.ceil(vh / n)); return { g, x: g.getContext('2d'), n }; });
+    const d = Math.min(devicePixelRatio || 1, calidad()); vw = innerWidth; vh = innerHeight; cv.width = Math.max(1, Math.round(vw * d)); cv.height = Math.max(1, Math.round(vh * d));
+    if (G.tactil) { // el campo llena el alto; la columna del joystick queda de un lado
+      const e = G.Movil.orillas(vw, vh); S = Math.max(0.05, Math.min((vw - e.l - e.r) / W, (vh - 10) / H)); oy = (vh - H * S) / 2; ox = e.izq ? vw - e.r - W * S : e.l;
+    } else { const top = Math.min(84, vh * 0.12), m = Math.min(26, vw * 0.02); S = Math.max(0.05, Math.min((vw - m * 2) / W, (vh - top - m) / H)); ox = (vw - W * S) / 2; oy = top + (vh - top - m - H * S) / 2; }
+    D.dpr = d; D.caja = { x: ox, y: oy, w: W * S, h: H * S, s: S }; G.emit('medida');
+    layers = (ligero ? [] : [3, 6, 12, 24]).map(n => { const g = document.createElement('canvas'); g.width = Math.max(1, Math.ceil(vw / n)); g.height = Math.max(1, Math.ceil(vh / n)); return { g, x: g.getContext('2d'), n }; });
   };
   D.toWorld = (x, y) => ({ x: (x - ox) / S, y: (y - oy) / S });
 
   // ---- efectos ----
-  function burst(x, y, col, n, v, life, size, o) { for (let i = 0; i < n && parts.length < 500; i++) { const a = o && o.dir != null ? o.dir + (Math.random() - 0.5) * o.arc : Math.random() * TAU, s = v * (0.2 + Math.random()); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, l: life * (0.5 + Math.random() * 0.7), m: life, c: col, s: size * (0.5 + Math.random()) }); } }
+  function burst(x, y, col, n, v, life, size, o) { if (ligero) n = Math.ceil(n * 0.45); for (let i = 0; i < n && parts.length < 500; i++) { const a = o && o.dir != null ? o.dir + (Math.random() - 0.5) * o.arc : Math.random() * TAU, s = v * (0.2 + Math.random()); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, l: life * (0.5 + Math.random() * 0.7), m: life, c: col, s: size * (0.5 + Math.random()) }); } }
   const ring = (x, y, r, col, d, w) => rings.push({ x, y, r, c: col, d, a: 0, w: w || 5 });
   const text = (x, y, s, col, size, d) => { texts.push({ x, y, s, c: col, z: size, d: d || 1, a: 0 }); if (texts.length > 8) texts.shift(); };
   const wave = (x, y, f) => { waves.push({ x, y, f, a: 0 }); if (waves.length > 5) waves.shift(); };
@@ -108,9 +120,9 @@
     if (skin === 'robot') { for (const y of [-0.3, -0.07, 0.16]) q.rect(-r * 0.17, y * r, r * 0.34, r * 0.16); return q.fill(); }
     q.roundRect(-w, -h, w * 2, h * 2, w); q.fill();
   }
-  function ojos(q, r, lx, ly, col, m, blink, skin) {
+  function ojos(q, r, lx, ly, col, m, blink, skin, simple) {
     if (skin === 'calavera') { lx *= 0.3; ly *= 0.4; } if (skin === 'hongo') { lx *= 0.7; ly *= 0.4; } q.save(); q.fillStyle = q.strokeStyle = col; const g = q.globalAlpha, ang = skin === 'bala' ? 0.8 : skin === 'calavera' ? 1.27 : 1, baja = skin === 'hongo' ? 0.24 : 0, forma = blink ? 'cierra' : m;
-    for (const eco of [1, 0]) for (const s of [-1, 1]) {
+    for (let eco = simple ? 0 : 1; eco >= 0; eco--) for (let s = -1; s < 2; s += 2) {
       const lado = 1 - 0.32 * Math.max(0, s * lx); q.save(); q.globalAlpha = g * (eco ? 0.26 : 1);
       q.translate((lx * 0.36 + s * 0.33 * ang * (1 - 0.12 * Math.abs(lx)) - (eco ? lx * 0.2 : 0)) * r, (baja + ly * 0.3 - (eco ? ly * 0.2 : 0)) * r); q.rotate(lx * 0.12); q.scale(lado, 1); trazo(q, r, s, forma, skin, r * 0.145); q.restore();
     }
@@ -168,19 +180,20 @@
     else if (skin === 'calavera') { const H = mez(B, '#ffffff', 0.78); q.beginPath(); q.roundRect(-r * 0.58, r * 0.3, r * 1.16, r * 0.85, r * 0.2); fill(H); q.beginPath(); q.ellipse(0, -r * 0.12, r * 1.06, r * 0.98, 0, 0, TAU); fill(H); q.lineWidth = r * 0.08; q.strokeStyle = mez(B, INK, 0.35); q.beginPath(); for (const a of [-0.28, 0, 0.28]) { q.moveTo(a * r, r * 0.82); q.lineTo(a * r, r * 1.12); } q.stroke(); q.beginPath(); q.moveTo(0, r * 0.4); q.lineTo(-r * 0.13, r * 0.62); q.lineTo(r * 0.13, r * 0.62); q.closePath(); fill(INK); q.beginPath(); q.moveTo(r * 0.5, -r * 0.95); q.lineTo(r * 0.38, -r * 0.7); q.lineTo(r * 0.58, -r * 0.6); q.lineTo(r * 0.46, -r * 0.4); q.stroke(); for (const e of [-1, 1]) { q.beginPath(); q.ellipse(e * r * 0.42, r * 0.02, r * 0.35, r * 0.4, 0, 0, TAU); fill(INK); } }
     else if (skin === 'dragon') { const al = Math.sin(t * 10) * 0.35; for (const e of [-1, 1]) { q.save(); q.translate(e * r * 0.8, -r * 0.1); q.scale(e, 1); q.rotate(-0.35 + al); q.beginPath(); q.moveTo(0, r * 0.15); q.lineTo(r * 1.15, -r * 0.75); q.quadraticCurveTo(r * 1.0, -r * 0.2, r * 1.12, r * 0.1); q.quadraticCurveTo(r * 0.72, -r * 0.05, r * 0.6, r * 0.36); q.quadraticCurveTo(r * 0.35, r * 0.15, 0, r * 0.5); q.closePath(); fill(mez(B, INK, 0.35)); q.restore(); q.beginPath(); q.moveTo(e * r * 0.3, -r * 0.8); q.quadraticCurveTo(e * r * 0.45, -r * 1.35, e * r * 0.85, -r * 1.5); q.quadraticCurveTo(e * r * 0.95, -r * 0.95, e * r * 0.78, -r * 0.6); q.closePath(); fill('#ffe0a0'); } for (const [a, z] of [[0, 0.42]]) { q.beginPath(); q.moveTo(a - r * 0.2, -r * 0.85); q.lineTo(a, -r * (0.95 + z)); q.lineTo(a + r * 0.2, -r * 0.85); q.closePath(); fill('#ff7a5c'); } q.beginPath(); q.arc(0, 0, r, 0, TAU); fill(B); q.beginPath(); q.ellipse(0, r * 0.6, r * 0.62, r * 0.36, 0, 0, TAU); fill(mez(B, '#ffffff', 0.42)); for (const e of [-1, 1]) { q.beginPath(); q.ellipse(e * r * 0.2, r * 0.55, r * 0.07, r * 0.1, 0, 0, TAU); fill(INK); q.beginPath(); q.moveTo(e * r * 0.44, r * 0.74); q.lineTo(e * r * 0.36, r * 1.0); q.lineTo(e * r * 0.26, r * 0.84); q.closePath(); fill('#ffffff'); } }
     else if (skin === 'sol') { q.save(); q.rotate(t * 0.7); for (let i = 0; i < 10; i++) { q.rotate(TAU / 10); const L = r * (i % 2 ? 1.75 : 1.5) + Math.sin(t * 6 + i) * r * 0.08; q.beginPath(); q.moveTo(-r * 0.26, -r * 0.9); q.lineTo(0, -L); q.lineTo(r * 0.26, -r * 0.9); q.closePath(); fill(i % 2 ? '#ffe66b' : '#ffb52e'); } q.restore(); q.beginPath(); q.arc(0, 0, r, 0, TAU); fill(B); q.lineWidth = r * 0.12; q.strokeStyle = '#fff3b0'; q.stroke(); }
-    else { q.arc(0, 0, r, 0, TAU); fill(B); }
-    if (!['anillo', 'ojo', 'bala', 'robot', 'gema', 'ninja', 'llama', 'fantasma', 'astronauta', 'hongo', 'nube', 'calavera', 'rana'].includes(skin)) { q.beginPath(); q.ellipse(-r * 0.3, -r * 0.5, r * 0.34, r * 0.17, -0.5, 0, TAU); fill('rgba(255,255,255,.75)'); }
+    else if (o.simple) { const z = r * 48 / 46; q.drawImage(cuerpo(B), -z, -z, z * 2, z * 2); } else { q.arc(0, 0, r, 0, TAU); fill(B); }
+    if (!o.simple && !['anillo', 'ojo', 'bala', 'robot', 'gema', 'ninja', 'llama', 'fantasma', 'astronauta', 'hongo', 'nube', 'calavera', 'rana'].includes(skin)) { q.beginPath(); q.ellipse(-r * 0.3, -r * 0.5, r * 0.34, r * 0.17, -0.5, 0, TAU); fill('rgba(255,255,255,.75)'); }
     q.restore();
     if (skin === 'corona') { q.save(); q.translate(-vx / 260, -r * 0.82 + Math.abs(Math.sin(t * 5)) * -1.5); q.rotate(-vx / 2600); q.beginPath(); q.moveTo(-r * 0.75, 0); q.lineTo(-r * 0.9, -r * 0.9); q.lineTo(-r * 0.38, -r * 0.42); q.lineTo(0, -r * 1.1); q.lineTo(r * 0.38, -r * 0.42); q.lineTo(r * 0.9, -r * 0.9); q.lineTo(r * 0.75, 0); q.closePath(); fill('#ffe66b'); q.restore(); }
     let lx = o.lx != null ? o.lx : sp * Math.cos(an), ly = o.ly != null ? o.ly : sp * Math.sin(an); const m = o.eyes || 'normal';
-    if (skin === 'ojo') iris(q, r, lx, ly, B, m, o.blink, t); else ojos(q, r, lx, ly, OSCURA.includes(skin) ? mez(B, '#ffffff', 0.72) : INK, m, o.blink, skin);
+    if (skin === 'ojo') iris(q, r, lx, ly, B, m, o.blink, t); else ojos(q, r, lx, ly, OSCURA.includes(skin) ? mez(B, '#ffffff', 0.72) : INK, m, o.blink, skin, o.simple);
     q.restore();
   };
 
   // Cinta que se afina: pts = [x,y,x,y...] de la cabeza a la cola
-  function ribbon(x, pts, n, w, col, a) {
+  const CINTA = [[1, 0.28, 1], [0.62, 0.42, 0.8], [0.3, 0.7, 0.5]], CINTA2 = [[1, 0.38, 1], [0.45, 0.75, 0.65]], CINTA1 = [[0.8, 0.7, 0.9]];
+  function ribbon(x, pts, n, w, col, a, una) {
     if (n < 2) return; x.fillStyle = col;
-    for (const [ww, aa, len] of [[1, 0.28, 1], [0.62, 0.42, 0.8], [0.3, 0.7, 0.5]]) {
+    for (const [ww, aa, len] of ligero ? (una ? CINTA1 : CINTA2) : CINTA) {
       const m = Math.max(2, Math.floor(n * len)); x.globalAlpha = a * aa; x.beginPath(); const L = [];
       for (let i = 0; i < m; i++) { const j = Math.min(i, n - 2), dx = pts[j * 2] - pts[j * 2 + 2], dy = pts[j * 2 + 1] - pts[j * 2 + 3], l = Math.hypot(dx, dy) || 1, k = w * ww * (1 - i / (m - 1)), nx = -dy / l * k, ny = dx / l * k; x.lineTo(pts[i * 2] + nx, pts[i * 2 + 1] + ny); L.push(pts[i * 2] - nx, pts[i * 2 + 1] - ny); }
       for (let i = m - 1; i >= 0; i--) x.lineTo(L[i * 2], L[i * 2 + 1]); x.closePath(); x.fill();
@@ -221,13 +234,14 @@
     x.save(); x.translate(l.x, y);
     if (!crisp) { x.fillStyle = col; x.globalAlpha = 0.9; x.beginPath(); x.arc(0, 0, r * (1.1 + F.brillo * 0.6 * calm), 0, TAU); x.fill(); x.restore(); return; }
     x.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 8; i++) { // rayos que giran
+    if (ligero) { const g = rayitos(k); x.globalAlpha = 0.22; for (let i = 0; i < 2; i++) { const L = (i ? 115 : 82) * pop * (0.9 + 0.1 * Math.sin(time * 3 + i) + F.brillo * 0.4 * calm); x.save(); x.rotate(time * (i ? 0.35 : -0.25) + i * TAU / 8); x.drawImage(g, -L, -L, L * 2, L * 2); x.restore(); } }
+    else for (let i = 0; i < 8; i++) { // rayos que giran
       const a = i * TAU / 8 + time * (i % 2 ? 0.35 : -0.25), L = (i % 2 ? 92 : 66) * pop * (0.85 + 0.15 * Math.sin(time * 3 + i) + F.brillo * 0.4 * calm); x.globalAlpha = 0.22; x.fillStyle = k; x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(a - 0.16) * 40, Math.sin(a - 0.16) * 40); x.lineTo(Math.cos(a) * L * 1.25, Math.sin(a) * L * 1.25); x.lineTo(Math.cos(a + 0.16) * 40, Math.sin(a + 0.16) * 40); x.closePath(); x.fill();
     }
     x.globalCompositeOperation = 'source-over'; x.lineCap = 'round';
     x.globalAlpha = 0.22; x.lineWidth = 6; x.strokeStyle = k; x.beginPath(); x.arc(0, 0, 46 * pop, 0, TAU); x.stroke();
     x.globalAlpha = 1; x.strokeStyle = low ? '#ff5f6f' : k; const f = Math.max(0.001, l.t / l.max), a0 = -Math.PI / 2, a1 = a0 + TAU * f; x.beginPath(); x.arc(0, 0, 46 * pop, a0, a1); x.stroke(); x.fillStyle = '#fff'; x.beginPath(); x.arc(Math.cos(a1) * 46 * pop, Math.sin(a1) * 46 * pop, 5, 0, TAU); x.fill();
-    for (let i = 0; i < 3; i++) { const a = time * 1.7 + i * TAU / 3, z = 62 * pop; x.globalAlpha = 0.8; x.fillStyle = k; x.beginPath(); x.arc(Math.cos(a) * z, Math.sin(a) * z * 0.92, 3.4, 0, TAU); x.fill(); } x.globalAlpha = 1;
+    for (let i = 0; i < 3; i++) { const a = time * 1.7 + i * TAU / 3, z = 62 * pop; x.globalAlpha = 0.8; if (ligero) { x.drawImage(bola(k), Math.cos(a) * z - 3.5, Math.sin(a) * z * 0.92 - 3.5, 7, 7); continue; } x.fillStyle = k; x.beginPath(); x.arc(Math.cos(a) * z, Math.sin(a) * z * 0.92, 3.4, 0, TAU); x.fill(); } x.globalAlpha = 1;
     x.rotate(Math.sin(time * 1.3) * 0.22); x.beginPath();
     if (l.type === 'hielo') { for (let i = 0; i < 6; i++) { const a = i * TAU / 6, m = r * 0.58; x.moveTo(0, 0); x.lineTo(Math.cos(a) * r, Math.sin(a) * r); for (const s of [-0.4, 0.4]) { x.moveTo(Math.cos(a) * m, Math.sin(a) * m); x.lineTo(Math.cos(a + s) * r * 0.95, Math.sin(a + s) * r * 0.95); } } x.lineWidth = 6; x.strokeStyle = k; x.stroke(); x.lineWidth = 2; x.strokeStyle = '#fff'; x.stroke(); x.restore(); return; }
     const n = l.type === 'olvido' ? 8 : l.type === 'doble' ? 5 : 4, inn = l.type === 'olvido' ? 0.66 : l.type === 'doble' ? 0.6 : 0.36;
@@ -247,14 +261,14 @@
   }
   // ---- fondo ----
   const NEB = [[0.18, 0.25, 620, 0.35], [0.8, 0.2, 560, 0.3], [0.62, 0.78, 700, 0.34], [0.1, 0.85, 480, 0.26], [0.95, 0.7, 460, 0.24]], DUST = Array.from({ length: 90 }, (_, i) => { const r = G.rng(i * 91 + 7); return { x: r() * W, y: r() * H, z: 0.25 + r() * 0.75, p: r() * TAU, v: 4 + r() * 12 }; });
-  const GX = 32, GY = 18, gp = new Float32Array((GX + 1) * (GY + 1) * 2);
+  const gp = new Float32Array(33 * 19 * 2);
   // fondo de luces: es difuso, así que se pinta a 1/8 y se estira
   const low = document.createElement('canvas'); low.width = 200; low.height = 113; const lx = low.getContext('2d', { alpha: false });
   // caminos punteados: cada uno se pinta una sola vez. El que nace va en su propia capa, aparece poco a poco y al final se une a los demás
   const capa = () => { const g = document.createElement('canvas'); return { g, x: g.getContext('2d') }; }, hechos = capa(), nuevo = capa(); let hechosK = '', hechosN = 0, nuevoE = null;
   function puntos(x, e) { const a = e.path, n = a.length / 2; x.fillStyle = COL[e.c]; x.beginPath(); let falta = 0; for (let i = 8; i < n + 7; i += 8) { const u = (i - 8) * 2, v = Math.min(i, n - 1) * 2, dx = a[v] - a[u], dy = a[v + 1] - a[u + 1], l = Math.hypot(dx, dy); while (falta <= l && l > 0) { const X = a[u] + dx * falta / l, Y = a[u + 1] + dy * falta / l; x.moveTo(X + 2.6, Y); x.arc(X, Y, 2.6, 0, TAU); falta += 17; } falta -= l; } x.fill(); }
   function trails(run, n) {
-    const m = S * D.dpr, w = Math.max(1, Math.round(W * m)), h = Math.max(1, Math.round(H * m)), limpia = k => { k.x.setTransform(1, 0, 0, 1, 0, 0); k.x.clearRect(0, 0, w, h); k.x.setTransform(w / W, 0, 0, h / H, 0, 0); };
+    const m = S * (ligero ? junta.m : D.dpr), w = Math.max(1, Math.round(W * m)), h = Math.max(1, Math.round(H * m)), limpia = k => { k.x.setTransform(1, 0, 0, 1, 0, 0); k.x.clearRect(0, 0, w, h); k.x.setTransform(w / W, 0, 0, h / H, 0, 0); };
     const viejos = [], bebe = []; for (const e of run.echoes) (e.age >= K.BIRTH ? viejos : bebe).push(e);
     const base = w + 'x' + h + ME + (run.nace || (run.nace = ++serie)); let k = base; for (const e of viejos) k += '|' + e.id + ';';
     if (k !== hechosK) {
@@ -266,20 +280,40 @@
     c.globalAlpha = 1;
   }
   let serie = 0;
+  // «Más fluido»: el camino nuevo se va punteando poco a poco mientras nace el eco, para que ningún cuadro cargue con todo
+  const avance = new Map(); let clave = '';
+  function puntea(x, e, st, hasta) { const a = e.path, n = a.length / 2; x.fillStyle = COL[e.c]; for (; st.i < n + 7 && st.i < hasta; st.i += 8) { const u = (st.i - 8) * 2, v = Math.min(st.i, n - 1) * 2, dx = a[v] - a[u], dy = a[v + 1] - a[u + 1], l = Math.hypot(dx, dy); while (st.falta <= l && l > 0) { x.fillRect(a[u] + dx * st.falta / l - 2.4, a[u + 1] + dy * st.falta / l - 2.4, 4.8, 4.8); st.falta += 17; } st.falta -= l; } }
+  function caminos(run, n) {
+    const m = S * junta.m, w = Math.max(1, Math.round(W * m)), h = Math.max(1, Math.round(H * m)), k = w + 'x' + h + ME + (run.nace || (run.nace = ++serie)), x = hechos.x; hechosK = nuevoE = null;
+    let limpio = k !== clave; if (!limpio) for (const id of avance.keys()) if (!run.echoes.some(e => e.id === id)) { limpio = true; break; }
+    if (limpio) { clave = k; avance.clear(); if (hechos.g.width !== w || hechos.g.height !== h) { hechos.g.width = w; hechos.g.height = h; } x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h); x.setTransform(w / W, 0, 0, h / H, 0, 0); }
+    for (const e of run.echoes) { let st = avance.get(e.id); if (!st) avance.set(e.id, st = { i: 8, falta: 0 }); const t = e.path.length / 2 + 8; if (st.i < t) puntea(x, e, st, e.age >= K.BIRTH ? t : Math.min(t, 8 + t * e.age / K.BIRTH * 1.2)); }
+    c.globalAlpha = Math.min(1, Math.max(0.14, 0.5 - n * 0.022) * (1 + Math.min(1, (F.fondo + F.rayos + F.color) / 2.5) * 0.8)); c.drawImage(hechos.g, 0, 0, W, H); c.globalAlpha = 1;
+  }
+  // el camino del eco que te alcanzó: puntos que avanzan
+  function fila(e) { const g = bola(COL[e.c]), a = e.path, n = a.length / 2; let falta = (time * 70) % 17; c.globalAlpha = 1; for (let i = 8; i < n + 7; i += 8) { const u = (i - 8) * 2, v = Math.min(i, n - 1) * 2, dx = a[v] - a[u], dy = a[v + 1] - a[u + 1], l = Math.hypot(dx, dy); while (falta <= l && l > 0) { c.drawImage(g, a[u] + dx * falta / l - 4.8, a[u + 1] + dy * falta / l - 4.8, 9.6, 9.6); falta += 17; } falta -= l; } }
+  // resplandor de «Más fluido»: un brillo ya hecho detrás de cada cosa que da luz
+  function brillos(run, x, y, tn, demo, marco) {
+    const g = Math.min(1, 0.5 + F.brillo * 0.38 * calm); c.globalCompositeOperation = 'lighter';
+    for (const e of run.echoes) { const col = COL[e.c]; if (e.age < K.BIRTH) { halo(c, e.path[0], e.path[1], 60, col, g * 0.6 * clamp((e.age / K.BIRTH - 0.5) * 2, 0, 1)); continue; } const vivo = !run.over || run.killer === e, R = 60 + Math.min(1.5, F.ecos) * 24 * calm; halo(c, e.dx, e.dy, R, col, g * (vivo ? 0.75 : 0.2)); if (vivo && !run.over && run.freeze <= 0) { G.echoAt(e, Math.max(0, e.dt - 0.1), q); halo(c, q.x, q.y, R * 0.75, col, g * 0.45); } }
+    if (!run.over) { const R = 76 + Math.min(1.4, F.yo) * 34 * calm, m = Math.floor(tn * 0.45) * 2; halo(c, x, y, R, ME, g * 0.95); if (tn > 4) halo(c, tail[m], tail[m + 1], R * 0.8, ME, g * 0.55); const l = run.light; if (l) halo(c, l.x, l.y + Math.sin(time * 2.4) * 4, (100 + F.brillo * 40 * calm) * Math.min(1, l.age * 2.6), LIGHT[l.type], g); }
+    else if (deadAt && deadT < 0.9) halo(c, deadAt.x, deadAt.y, 120 + 260 * out3(deadT / 0.9), '#ffffff', 0.7 * (1 - deadT / 0.9));
+    c.strokeStyle = blend(2); c.lineJoin = 'miter'; for (const [w, a] of [[62, 0.05], [42, 0.08], [26, 0.12], [14, 0.2]]) { c.globalAlpha = a * marco; c.lineWidth = w * (1 + F.marco * 0.35 * calm); c.strokeRect(0, 0, W, H); } c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  }
   // ecualizador: columnas de luz que suben del piso y bajan del techo, detrás de todo
   function barras() {
     const n = 48, w = W / n, b = G.Oido.barras, U = G.fx(), e = U.ef.barras, fuerza = gana(e.cant), luz = medida(tinte(PAL[stage % PAL.length][2])); if (!e.on || G.state.luces === false) return; c.fillStyle = tinte(PAL[stage % PAL.length][2]);
     for (let i = 0; i < n; i++) { const v = U.oye.min + (U.oye.max - U.oye.min) * b[i < n / 2 ? n - 1 - i * 2 : (i - n / 2) * 2]; if (v < 0.02) continue; const y = v * 250 * Math.min(1.6, fuerza); c.globalAlpha = Math.min(0.42, (0.05 + v * 0.2) * Math.min(1.7, fuerza)) * luz * (calm < 1 ? 0.5 : 1); c.fillRect(i * w + 3, H - y, w - 6, y); c.fillRect(i * w + 3, 0, w - 6, y * 0.45); } c.globalAlpha = 1;
   }
-  function backdrop(run, beat, px, py) {
-    const real = c; c = lx; c.setTransform(200 / W, 0, 0, 113 / H, 0, 0); c.globalCompositeOperation = 'source-over';
+  let cuadro = 0; function backdrop(run, beat, px, py) {
+    const real = c; if (!ligero || low.hecho !== W || ++cuadro % 3 === 0) { low.hecho = W; c = lx; c.setTransform(200 / W, 0, 0, 113 / H, 0, 0); c.globalCompositeOperation = 'source-over';
     const g = c.createRadialGradient(W / 2, H / 2, 60, W / 2, H / 2, 960); g.addColorStop(0, blend(1)); g.addColorStop(1, blend(0)); c.fillStyle = g; c.fillRect(-40, -40, W + 80, H + 80);
     c.globalCompositeOperation = 'lighter';
     NEB.forEach((n, i) => { const x = n[0] * W + Math.sin(time * 0.11 + i * 2) * 90 - px * 34, y = n[1] * H + Math.cos(time * 0.09 + i) * 60 - py * 26, f = F.fondo * (i % 2 ? 0.8 : 1), a = Math.min(0.8, n[3] * (0.5 + f * 0.95 * calm)), R = n[2] * (1 + f * 0.2 * calm); if (mix < 1) nebula(c, x, y, R, giraA(rgb(PAL[prev][2]), giro), a * (1 - mix) * giraLuz(prev)); nebula(c, x, y, R, giraA(rgb(PAL[stage % PAL.length][2]), giro), a * mix * giraLuz(stage % PAL.length)); });
     rayos(); barras();
-    if (dest > 0.004) { c.globalAlpha = dest; c.fillStyle = '#ffffff'; c.fillRect(-40, -40, W + 80, H + 80); c.globalAlpha = 1; }
+    if (dest > 0.004) { c.globalAlpha = dest; c.fillStyle = '#ffffff'; c.fillRect(-40, -40, W + 80, H + 80); c.globalAlpha = 1; } }
     c = real; c.drawImage(low, 0, 0, W, H); c.globalCompositeOperation = 'lighter';
-    c.fillStyle = '#ffffff'; for (const d of DUST) { const x = ((d.x + time * d.v - px * 70 * d.z) % W + W) % W, y = ((d.y - time * d.v * 0.4 - py * 50 * d.z) % H + H) % H; c.globalAlpha = Math.min(1, (0.12 + 0.2 * Math.sin(time * 1.4 + d.p) ** 2 + F.fondo * 0.25 * calm) * d.z); const z = (1.5 + d.z * 2.6) * (1 + F.fondo * 0.35 * calm); c.fillRect(x, y, z, z); }
+    c.fillStyle = '#ffffff'; for (let i = ligero ? 60 : 0; i < DUST.length; i++) { const d = DUST[i], x = ((d.x * W / 1600 + time * d.v - px * 70 * d.z) % W + W) % W, y = ((d.y - time * d.v * 0.4 - py * 50 * d.z) % H + H) % H; c.globalAlpha = Math.min(1, (0.12 + 0.2 * Math.sin(time * 1.4 + d.p) ** 2 + F.fondo * 0.25 * calm) * d.z); const z = (1.5 + d.z * 2.6) * (1 + F.fondo * 0.35 * calm); c.fillRect(x, y, z, z); }
     for (const b of brasas) { c.globalAlpha = Math.min(0.75, b.l); c.fillStyle = tinte(PAL[stage % PAL.length][2], b.m); const z = b.z * (0.4 + b.l * 0.6); c.fillRect(b.x - z / 2, b.y - z / 2, z, z * 2.2); }
     c.globalAlpha = 1;
     // malla que se hunde bajo cada personaje y ondula con los golpes
@@ -297,7 +331,20 @@
     c.strokeStyle = blend(2); c.globalAlpha = 0.12 + F.malla * 0.17 * calm; c.lineWidth = 1.5 + Math.min(1.2, F.malla) * calm; c.stroke(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
 
-  const q = {}, pts = [];
+  // «Más fluido»: fondo, malla y caminos van juntos en una sola imagen que se rehace un cuadro sí y uno no
+  const junta = capa(); junta.m = 1; let baseN = 0, baseDe = null;
+  function fondoJunto(run, beat, px, py, n, camino) {
+    const w = Math.max(1, Math.round(W * S * junta.m)), h = Math.max(1, Math.round(H * S * junta.m)), otro = junta.g.width !== w || junta.g.height !== h || baseDe !== run; if (junta.g.width !== w || junta.g.height !== h) { junta.g.width = w; junta.g.height = h; }
+    if (otro || ++baseN % 2 === 0) { baseDe = run; const real = c; c = junta.x; c.setTransform(w / W, 0, 0, h / H, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; backdrop(run, beat, px, py); if (camino) caminos(run, n); c = real; }
+    c.drawImage(junta.g, 0, 0, W, H);
+  }
+  const q = {}, pts = []; let listo = '', calmaN = 0;
+  // «Más fluido»: todo lo que va a aparecer se deja listo al empezar, una cosa por cuadro, para que nada se prepare en pleno golpe
+  const lista = []; const numero = (n, st) => letra(String(n), 520, PAL[st % PAL.length][2], 0, ligero ? 0.28 : 0.5).g, aviso = (t, z, k) => letra(t, z, k, 9, Math.min(2.5, Math.max(1, S * D.dpr * 1.15))).g;
+  G.on('empieza', () => {
+    lista.length = 0; if (!ligero || !G.run || G.run.demo) return; for (const n of [0, 1]) lista.push(() => numero(n, 0)); for (const k of [ME, '#ffffff', ...Object.values(LIGHT), ...COL]) lista.push(() => glow(k)); for (const k of COL) lista.push(() => cuerpo(k), () => bola(k)); for (const k in LIGHT) lista.push(() => rayitos(LIGHT[k]), () => bola(LIGHT[k]), () => aviso(NAME[k] || '+1', k === 'normal' ? 44 : 50, LIGHT[k]));
+    lista.push(() => aviso('¡CASI!', 38, ME), () => aviso('¡NUEVO RÉCORD!', 92, '#ffe66b'));
+  });
   // k = fracción entre el paso anterior y el actual; dt = tiempo real
   D.frame = (run, dt, k) => {
     time += dt; const demo = run && run.demo, p = run.p, x = p.px + (p.x - p.px) * k, y = p.py + (p.y - p.py) * k, beat = Math.min(1.2, F.marco) * calm;
@@ -309,18 +356,17 @@
     const sh = trauma * trauma * 30 * calm, sx = Math.sin(time * 71) * sh, sy = Math.cos(time * 83) * sh;
     const cam = (X, m) => { X.setTransform(m, 0, 0, m, 0, 0); X.translate(ox + W * S / 2 + sx, oy + H * S / 2 + sy); X.scale(S * zoom, S * zoom); X.translate(-cx, -cy); };
     const px = (x - W / 2) / W, py = (y - H / 2) / H;
-    c.setTransform(D.dpr, 0, 0, D.dpr, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.fillStyle = blend(0); c.fillRect(0, 0, vw, vh); c.fillStyle = 'rgba(2,3,12,.55)'; c.fillRect(0, 0, vw, vh);
+    c.setTransform(D.dpr, 0, 0, D.dpr, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; if (lista.length) c.drawImage(lista.shift()(), 0, 0, 4, 4); c.fillStyle = blend(0); c.fillRect(0, 0, vw, vh); c.fillStyle = 'rgba(2,3,12,.55)'; c.fillRect(0, 0, vw, vh);
     cam(c, D.dpr); c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip();
     const frozen = run.freeze > 0, n = run.echoes.length;
     for (const e of run.echoes) { const tt = e.age >= K.BIRTH && !frozen && !run.over ? e.t + k * K.DT : e.t; e.dt = tt; G.echoAt(e, tt, q); e.dx = q.x; e.dy = q.y; G.echoAt(e, tt + 0.02, q); e.vx = (q.x - e.dx) / 0.02; e.vy = (q.y - e.dy) / 0.02; }
-    backdrop(run, beat, px, py);
-    if (!demo) { c.save(); c.translate(W / 2 - px * 24, H / 2 + 24 - py * 18); const z = 1 + kick * 0.09 + F.fondo * 0.035 * calm; c.scale(z, z); c.globalAlpha = 0.08 + kick * 0.16 + F.fondo * 0.07; const L = letra(String(run.score), 520, PAL[stage % PAL.length][2], 0, 0.5); c.drawImage(L.g, -L.w / 2, -L.h / 2, L.w, L.h); c.restore(); c.globalAlpha = 1; }
+    const show = run.mode !== 'memoria' || run.over, camino = show && (!run.over || demo); if (ligero) fondoJunto(run, beat, px, py, n, camino); else backdrop(run, beat, px, py);
+    if (!demo) { c.save(); c.translate(W / 2 - px * 24, H / 2 + 24 - py * 18); const z = 1 + kick * 0.09 + F.fondo * 0.035 * calm; c.scale(z, z); c.globalAlpha = 0.08 + kick * 0.16 + F.fondo * 0.07; const L = letra(String(run.score), 520, PAL[stage % PAL.length][2], 0, ligero ? 0.28 : 0.5); c.drawImage(L.g, -L.w / 2, -L.h / 2, L.w, L.h); c.restore(); c.globalAlpha = 1; if (ligero && !run.over) { const sig = run.score + 1 + '|' + stage; if (sig !== listo && ++calmaN > 25) { listo = sig; calmaN = 0; const k = Math.floor((run.taken + 1) / 6); lista.push(() => numero(run.score + 1, k), () => numero(run.score + 2, k)); } } }
     // caminos: puntos en reposo y, delante de cada eco, el tramo que viene
-    const show = run.mode !== 'memoria' || run.over; c.lineCap = 'round'; c.lineJoin = 'round';
-    if (show && (!run.over || demo)) trails(run, n);
+    c.lineCap = 'round'; c.lineJoin = 'round'; if (camino && !ligero) trails(run, n);
     if (show) for (const e of run.echoes) {
-      if (run.killer === e) { c.setLineDash([1, 16]); c.globalAlpha = 1; c.lineWidth = 9; c.strokeStyle = COL[e.c]; c.lineDashOffset = -time * 70; c.stroke(pathOf(e)); c.setLineDash([]); }
-      if (e.age >= K.BIRTH && !run.over && !frozen) for (let i = 0; i < 5; i++) { c.globalAlpha = (1 - i / 5) * Math.max(0.22, 0.5 - n * 0.015); c.lineWidth = 6 - i * 0.7; c.beginPath(); G.echoAt(e, e.dt + i * 0.09, q); c.moveTo(q.x, q.y); G.echoAt(e, e.dt + i * 0.09 + 0.05, q); c.lineTo(q.x, q.y); G.echoAt(e, e.dt + i * 0.09 + 0.09, q); c.lineTo(q.x, q.y); c.stroke(); }
+      if (run.killer === e && ligero) fila(e); else if (run.killer === e) { c.setLineDash([1, 16]); c.globalAlpha = 1; c.lineWidth = 9; c.strokeStyle = COL[e.c]; c.lineDashOffset = -time * 70; c.stroke(pathOf(e)); c.setLineDash([]); }
+      if (e.age >= K.BIRTH && !run.over && !frozen) for (let i = 0, m = ligero ? 2 : 5; i < m; i++) { c.globalAlpha = (1 - i / m) * Math.max(0.22, 0.5 - n * 0.015); c.lineWidth = 6 - i * 0.7; c.beginPath(); G.echoAt(e, e.dt + i * 0.09, q); c.moveTo(q.x, q.y); G.echoAt(e, e.dt + i * 0.09 + 0.05, q); c.lineTo(q.x, q.y); G.echoAt(e, e.dt + i * 0.09 + 0.09, q); c.lineTo(q.x, q.y); c.stroke(); }
     }
     c.globalAlpha = 1;
     // estela propia
@@ -338,23 +384,23 @@
           if (b < 1) { ribbon(X, pts, 16, 11, col, 1); X.fillStyle = '#fff'; X.beginPath(); X.arc(pts[0], pts[1], 7, 0, TAU); X.fill(); }
           const g = clamp((a - 0.6) / 0.4, 0, 1); X.strokeStyle = col; X.lineWidth = 4; X.globalAlpha = 0.35 + 0.5 * g; X.beginPath(); X.arc(e.path[0], e.path[1], 44 - 26 * out3(a), time * 5, time * 5 + TAU * a); X.stroke(); X.globalAlpha = 1; continue;
         }
-        if (!frozen) { pts.length = 0; const m = run.over && run.killer !== e ? 6 : 12; for (let i = 0; i < m; i++) { G.echoAt(e, Math.max(0, e.dt - i * 0.021), q); pts.push(q.x, q.y); } ribbon(X, pts, m, crisp ? 14 : 14 * (1 + F.ecos * 0.55 * calm), col, run.over && run.killer !== e ? 0.35 : 0.9); }
+        if (!frozen) { pts.length = 0; const m = run.over && run.killer !== e ? 6 : 12; for (let i = 0; i < m; i++) { G.echoAt(e, Math.max(0, e.dt - i * 0.021), q); pts.push(q.x, q.y); } ribbon(X, pts, m, crisp ? 14 : 14 * (1 + F.ecos * 0.55 * calm), col, run.over && run.killer !== e ? 0.35 : 0.9, true); }
         if (!crisp) { X.fillStyle = col; X.globalAlpha = run.over && run.killer !== e ? 0.2 : 0.8; X.beginPath(); X.arc(e.dx, e.dy, 13 + Math.min(1.5, F.ecos) * 9 * calm, 0, TAU); X.fill(); X.globalAlpha = 1; }
       }
       if (!run.over) { D.estela(X, demo ? 'luz' : G.state.estela, tail, tn, K.R * 0.95 * (crisp ? 1 : 1 + F.yo * 0.3 * calm), crisp, time, recorrido); if (!crisp) { X.fillStyle = ME; X.beginPath(); X.arc(x, y, K.R * (1 + Math.min(1.4, F.yo) * 0.75 * calm), 0, TAU); X.fill(); } }
-      for (const o of parts) { X.globalAlpha = Math.min(1, o.l / o.m * 1.6); X.strokeStyle = o.c; X.lineWidth = o.s * Math.min(1, o.l / o.m + 0.25); X.beginPath(); X.moveTo(o.x, o.y); X.lineTo(o.x - o.vx * 0.032, o.y - o.vy * 0.032 + 0.1); X.stroke(); }
-      for (const r of rings) { const a = r.a / r.d; X.globalAlpha = 1 - a; X.strokeStyle = r.c; X.lineWidth = r.w * (1 - a) + 1; X.beginPath(); X.arc(r.x, r.y, r.r * out3(a), 0, TAU); X.stroke(); }
-      X.globalAlpha = 1; X.globalCompositeOperation = 'source-over';
+      if (ligero) X.lineCap = 'butt'; for (const o of parts) { X.globalAlpha = Math.min(1, o.l / o.m * 1.6); X.strokeStyle = o.c; X.lineWidth = o.s * Math.min(1, o.l / o.m + 0.25); X.beginPath(); X.moveTo(o.x, o.y); X.lineTo(o.x - o.vx * 0.032, o.y - o.vy * 0.032 + 0.1); X.stroke(); }
+      for (const r of rings) { const a = r.a / r.d; X.globalAlpha = 1 - a; X.strokeStyle = r.c; X.lineWidth = r.w * (1 - a) + 1; X.beginPath(); X.arc(r.x, r.y, r.r * out3(a), 0, TAU); X.stroke(); if (ligero) { X.globalAlpha *= 0.25; X.lineWidth *= 3; X.stroke(); } }
+      X.lineCap = 'round'; X.globalAlpha = 1; X.globalCompositeOperation = 'source-over';
     };
     for (let i = parts.length - 1; i >= 0; i--) { const o = parts[i]; o.l -= dt; if (o.l <= 0) { parts[i] = parts[parts.length - 1]; parts.pop(); continue; } o.x += o.vx * dt; o.y += o.vy * dt; const f = Math.exp(-dt * 2.6); o.vx *= f; o.vy *= f; if (o.x < 0 || o.x > W) o.vx *= -1; if (o.y < 0 || o.y > H) o.vy *= -1; }
     for (let i = rings.length - 1; i >= 0; i--) { rings[i].a += dt; if (rings[i].a >= rings[i].d) rings.splice(i, 1); }
     c.lineCap = 'round'; emit(c, true); c.restore();
     const acc3 = blend(2), per = 2 * (W + H), fr = demo ? 1 : out3(intro), frame = (X, w, a) => { X.globalAlpha = a; X.strokeStyle = acc3; X.lineWidth = w; X.lineJoin = 'round'; if (fr < 1) X.setLineDash([per * fr, per]); X.strokeRect(0, 0, W, H); X.setLineDash([]); X.globalAlpha = 1; };
     // resplandor: la capa de luz baja de tamaño, se difumina al volver a subir y se suma
-    const [A, B, C2, E] = layers; A.x.setTransform(1, 0, 0, 1, 0, 0); A.x.globalCompositeOperation = 'source-over'; A.x.clearRect(0, 0, A.g.width, A.g.height); cam(A.x, 1 / A.n); A.x.lineCap = 'round'; emit(A.x, false); if (run.light && !run.over) lightDraw(A.x, run.light, false); frame(A.x, 9 + F.marco * 12 * calm, Math.min(1, 0.4 + beat * 0.3 + F.marco * 0.4 * calm));
+    if (ligero) brillos(run, x, y, tn, demo, Math.min(1, 0.4 + beat * 0.3 + F.marco * 0.4 * calm) * fr); else { const [A, B, C2, E] = layers; A.x.setTransform(1, 0, 0, 1, 0, 0); A.x.globalCompositeOperation = 'source-over'; A.x.clearRect(0, 0, A.g.width, A.g.height); cam(A.x, 1 / A.n); A.x.lineCap = 'round'; emit(A.x, false); if (run.light && !run.over) lightDraw(A.x, run.light, false); frame(A.x, 9 + F.marco * 12 * calm, Math.min(1, 0.4 + beat * 0.3 + F.marco * 0.4 * calm));
     const down = (a, b) => { b.x.globalCompositeOperation = 'copy'; b.x.drawImage(a.g, 0, 0, b.g.width, b.g.height); }; down(A, B); down(B, C2); down(C2, E);
     const up = (a, b, al) => { b.x.globalCompositeOperation = 'lighter'; b.x.globalAlpha = al; b.x.drawImage(a.g, 0, 0, b.g.width, b.g.height); b.x.globalAlpha = 1; }; up(E, C2, 0.9); up(C2, B, 0.8);
-    c.setTransform(D.dpr, 0, 0, D.dpr, 0, 0); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, 0.5 + F.brillo * 0.38 * calm); c.drawImage(B.g, 0, 0, vw, vh); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    c.setTransform(D.dpr, 0, 0, D.dpr, 0, 0); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, 0.5 + F.brillo * 0.38 * calm); c.drawImage(B.g, 0, 0, vw, vh); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
     cam(c, D.dpr); c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip(); c.lineCap = 'round';
     if (run.light && !run.over) lightDraw(c, run.light, true);
     // ecos con cara
@@ -362,7 +408,7 @@
       const col = COL[e.c], kill = run.killer === e, born = clamp((e.age - 0.6) / 0.4, 0, 1); if (!born) continue; const r = 15.5 * back(born), dx = x - e.dx, dy = y - e.dy, d = Math.hypot(dx, dy) || 1, close = d < 210 && !run.over;
       e.look = lerp(e.look || 0, close || kill ? 1 : 0, Math.min(1, dt * 9)); const sp = Math.hypot(e.vx, e.vy) || 1, bx = sp > 20 ? e.vx / sp : 0, by = sp > 20 ? e.vy / sp : 0;
       if (run.over && !kill && !demo) c.globalAlpha = 0.32; else if (born < 1) c.globalAlpha = born;
-      D.player(e.dx, e.dy, kill ? r * (1 + 0.12 * Math.sin(time * 10)) : r, 'orbe', time + e.id, frozen || born < 1 || run.over ? 0 : e.vx, frozen || born < 1 || run.over ? 0 : e.vy, c, { col: frozen ? '#a9d9ee' : col, eyes: frozen ? 'susto' : e.look > 0.5 ? 'furia' : 'normal', lx: lerp(bx, dx / d, e.look), ly: lerp(by, dy / d, e.look), blink: !frozen && (time * 0.7 + e.id * 1.37) % 3 < 0.09 });
+      D.player(e.dx, e.dy, kill ? r * (1 + 0.12 * Math.sin(time * 10)) : r, 'orbe', time + e.id, frozen || born < 1 || run.over ? 0 : e.vx, frozen || born < 1 || run.over ? 0 : e.vy, c, { simple: ligero, col: frozen ? '#a9d9ee' : col, eyes: frozen ? 'susto' : e.look > 0.5 ? 'furia' : 'normal', lx: lerp(bx, dx / d, e.look), ly: lerp(by, dy / d, e.look), blink: !frozen && (time * 0.7 + e.id * 1.37) % 3 < 0.09 });
       if (frozen) { const left = run.freeze < 0.7 ? Math.sin(time * 40) * 2 : 0; c.save(); c.translate(e.dx + left, e.dy); c.rotate(e.id); c.fillStyle = 'rgba(190,240,255,.4)'; c.strokeStyle = '#d6f6ff'; c.lineWidth = 3; c.beginPath(); for (let i = 0; i < 6; i++) c.lineTo(Math.cos(i * TAU / 6) * 25, Math.sin(i * TAU / 6) * 25); c.closePath(); c.fill(); c.stroke(); c.restore(); }
       c.globalAlpha = 1;
     }

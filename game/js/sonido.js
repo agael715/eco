@@ -5,6 +5,9 @@
   const S = G.Sound = {}, beats = [];
   // 1 justo en el golpe de la música, baja a 0 enseguida: lo usa el dibujo para latir al ritmo
   S.pulse = () => { if (!A) return 0; while (beats.length > 1 && beats[1] <= A.currentTime) beats.shift(); const d = cedida ? 9 : A.currentTime - (beats[0] || -9); return d < 0 ? 0 : Math.exp(-d * 7); };
+  // ritmo de cada parte de la música del juego: en el celular las luces lo siguen
+  const toques = { bajo: [], voz: [], plat: [] }, toca = (k, t) => { const l = toques[k]; l.push(t); if (l.length > 12) l.shift(); };
+  S.parte = k => { if (!A) return 0; const l = toques[k], n = A.currentTime; while (l.length > 1 && l[1] <= n) l.shift(); const d = n - (l.length ? l[0] : -9); return d < 0 ? 0 : Math.exp(-d * (k === 'voz' ? 3.5 : 7)); };
   S.unlock = () => {
     if (A) { if (A.state === 'suspended') A.resume(); return; }
     try { A = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
@@ -28,19 +31,19 @@
     while (nextT < A.currentTime + 0.12) {
       const bpm = 104 + Math.min(40, n * 1.6), d = 60 / bpm / 4, s = stepN % 16, bar = Math.floor(stepN / 16) % 4, t = nextT, root = 55 * Math.pow(2, BASS[bar] / 12);
       if (!G.paused && !(r && r.over && !r.demo)) {
-        if (s === 0) for (const k of [0, 2, 3]) tone(t, note(k, root * 4), d * 15, 'triangle', 0.035, mus, 0, 900);
+        if (s === 0) toca('voz', t); if (s === 0) for (const k of [0, 2, 3]) tone(t, note(k, root * 4), d * 15, 'triangle', 0.035, mus, 0, 900);
         if (play && s % 4 === 0) { tone(t, 130, 0.2, 'sine', 0.5, mus, 42); beats.push(t); }
-        if (play && n >= 1 && [0, 3, 6, 10, 12].includes(s)) tone(t, root, d * 1.7, 'sawtooth', 0.16, mus, 0, 320 + n * 18);
-        if (play && n >= 3 && s % 4 === 2) hiss(t, 0.05, 0.12, 7000, mus);
+        if (play && n >= 1 && [0, 3, 6, 10, 12].includes(s)) { tone(t, root, d * 1.7, 'sawtooth', 0.16, mus, 0, 320 + n * 18); toca('bajo', t); }
+        if (play && n >= 3 && s % 4 === 2) { hiss(t, 0.05, 0.12, 7000, mus); toca('plat', t); }
         if (play && n >= 6 && s % 8 === 4) hiss(t, 0.14, 0.2, 1800, mus, 'bandpass');
-        if (n >= 10 && s % 2 === 1) tone(t, note((stepN * 3) % 7, root * 8), d * 0.9, 'square', 0.028, mus, 0, 2400);
+        if (n >= 10 && s % 2 === 1) { tone(t, note((stepN * 3) % 7, root * 8), d * 0.9, 'square', 0.028, mus, 0, 2400); toca('voz', t); }
         if (!play && s % 4 === 2) tone(t, note([0, 2, 4, 3][(stepN >> 2) % 4], root * 8), d * 3, 'sine', 0.05, mus);
       }
       nextT += d; stepN++;
     }
   }
   const on = (n, f) => G.on(n, d => { if (A && !(G.run && G.run.demo)) f(d, A.currentTime); });
-  on('toma', (d, t) => { const b = d.score % 10; for (let i = 0; i < 3; i++) tone(t + i * 0.055, note(b + i * 2, 440), 0.28, 'triangle', 0.24); if (d.type === 'hielo') for (let i = 0; i < 6; i++) tone(t + i * 0.04, 2600 - i * 260, 0.25, 'sine', 0.06); if (d.type === 'olvido') tone(t, 900, 0.6, 'sine', 0.16, null, 200); if (d.type === 'doble') tone(t + 0.17, note(b + 7, 440), 0.45, 'triangle', 0.26); });
+  on('toma', (d, t) => { toca('voz', t); const b = d.score % 10; for (let i = 0; i < 3; i++) tone(t + i * 0.055, note(b + i * 2, 440), 0.28, 'triangle', 0.24); if (d.type === 'hielo') for (let i = 0; i < 6; i++) tone(t + i * 0.04, 2600 - i * 260, 0.25, 'sine', 0.06); if (d.type === 'olvido') tone(t, 900, 0.6, 'sine', 0.16, null, 200); if (d.type === 'doble') tone(t + 0.17, note(b + 7, 440), 0.45, 'triangle', 0.26); });
   on('nace', (d, t) => tone(t + 0.1, 160, 0.8, 'sawtooth', 0.05, null, 480, 1200));
   let lastG = 0; on('gira', (d, t) => { if (t - lastG < 0.06) return; lastG = t; tone(t, note(d.e.id % 10, 330), 0.32, 'sine', 0.055); });
   on('casi', (d, t) => { hiss(t, 0.16, 0.12, 2500, null, 'bandpass'); tone(t, 700, 0.12, 'sine', 0.1, null, 1300); });
@@ -48,5 +51,6 @@
   on('deshiela', (d, t) => tone(t, 500, 0.2, 'triangle', 0.08, null, 900));
   on('record', (d, t) => [0, 2, 4, 5, 7].forEach((k, i) => tone(t + 0.12 + i * 0.09, note(k, 523), 0.5, 'triangle', 0.2)));
   on('muere', (d, t) => { tone(t, 320, 1.1, 'sawtooth', 0.3, null, 38, 1500); hiss(t, 0.5, 0.4, 900, null, 'lowpass'); tone(t, 90, 0.7, 'sine', 0.5, null, 30); });
+  S.duerme = v => { if (A) { if (v) A.suspend(); else A.resume(); } };
   S.click = () => { if (A) tone(A.currentTime, 660, 0.09, 'triangle', 0.12, null, 880); };
 })();
