@@ -1,8 +1,8 @@
 {
-  "version": 9,
+  "version": 10,
   "shell": 1,
-  "commit": "a82e36d3154a054a9b96ef94f25e2e51c0e7d318",
-  "notes": "Eco 1.9.1: luces de la música fluidas, menús a 60 cuadros y sin tirones al tocar",
+  "commit": "1c7450fc1db06e074429cc479a8016392537d915",
+  "notes": "Eco 1.9.2: arreglado «Más bonito», luces que reaccionan mejor y juego más ligero",
   "files": {
     "css/estilo.css": {
       "size": 15809,
@@ -17,40 +17,40 @@
       "sha256": "66f6e4e6fe451a051e49b955e2fa05f59e4c2d3f1438576b897b83ba4aac1e1a"
     },
     "js/dibujo.js": {
-      "size": 71182,
-      "sha256": "e58d2e3e770dafe893c36138b1e179e53a7f46f2df4737b552c05140135502c6"
+      "size": 72334,
+      "sha256": "4d940d0284d53f97786f1556b5d760e714d7210a814608df6d2b12fe4f7aa2f4"
     },
     "js/juego.js": {
       "size": 18352,
       "sha256": "6cb6c4c8bdff9ceac05d8fc4cc4bdd9289cfa16fb63722ae732493113c3437d4"
     },
     "js/movil.js": {
-      "size": 16766,
-      "sha256": "e9808161535a9818ce2b0f5e9f03d2fefa58cbad6df6c5a1aa079df8c7aeb584"
+      "size": 16737,
+      "sha256": "2675943a915ef0f9bec5ed3addf02e0c80757524a4a14ae636424782541f73c6"
     },
     "js/nube.js": {
       "size": 6825,
       "sha256": "b6a6d765f1d85748eb30ca4903f37506b0c7d7984784ce6b6b4ab5a19e12c9fe"
     },
     "js/oido.js": {
-      "size": 9337,
-      "sha256": "f53a9810b72265dd2987429bdca43abd18271b3fa80f2e990299407300011991"
+      "size": 9975,
+      "sha256": "fca928c1b3b2c3f23e902adfd50bfaabade262db3d5e26fb806776261bde5beb"
     },
     "js/sonido.js": {
-      "size": 6709,
-      "sha256": "bdafcf68b5ca929b2752f67ff9903458d9218f79fe51f7f463203b0a8c2b3a9f"
+      "size": 6736,
+      "sha256": "2786663aff38035844aa956bddab3c2e732e3bd8d1f75a3e27b35eb4f43cfaa4"
     },
     "js/tabla.js": {
       "size": 2018,
       "sha256": "12888c33efd5609df144d40ac97e2b7607440bf524af0f59cf8f9afe89853959"
     },
     "js/ui.js": {
-      "size": 30536,
-      "sha256": "b286c9cae7cc024e7c7f8f2ec285362427a77aa8e49352fd030369b279d2c081"
+      "size": 30565,
+      "sha256": "61624bff3a9ad4fc176d91e1cdce57f611782d9c8b59553c0975ce2c7a297074"
     },
     "js/version.js": {
-      "size": 155,
-      "sha256": "f4ac2c1ac2143e261a5a2c3246972cc8965299dd87ced3e3b86aa149e3e030ed"
+      "size": 156,
+      "sha256": "546e80ffa9597b2ff024a77e99265768b840648a4c9959a1b86fe65a527cc415"
     }
   }
 }
