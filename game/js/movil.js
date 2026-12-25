@@ -118,7 +118,7 @@
   let vs = 16.7, ant = 0; M.pantalla = t => { const d = t - ant; ant = t; if (d > 4 && d < 40) vs += (d - vs) * (d < vs ? 0.2 : 0.02); }; M.tope = () => (G.state.graf === 'fluido' && !G.state.graf60 ? 5 : 10);
   let sum = 0, n = 0, calma = 1, baja = false; const peor = () => { baja = false; G.state.grafN++; calma = 1.5; G.Draw.resize(); G.save(); }; G.on('empieza', d => { if (baja && G.state.grafN < 3) peor(); });
   M.ritmo = ms => {
-    if (G.state.graf !== 'fluido' || G.sceneName !== 'juego' || G.paused || G.run.over || ms > 200) { sum = n = 0; calma = 1; return; } if (calma > 0) { calma -= ms / 1000; return; }
+    if (G.sceneName !== 'juego' || G.paused || G.run.over || ms > 200) { sum = n = 0; calma = 1; return; } if (calma > 0) { calma -= ms / 1000; return; }
     sum += ms; if (++n < 90) return; const m = sum / n; sum = n = 0; if (vs < 10 && !G.state.graf60 && m > vs * 1.3) { G.state.graf60 = true; calma = 1; G.save(); return; }
     if (m > 20.5 && G.state.grafN < 3) { if (m > 27) peor(); else baja = true; } // si es poco, se espera a la siguiente partida para no dar un tirón
   };

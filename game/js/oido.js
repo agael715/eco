@@ -28,7 +28,7 @@
   O.apaga = () => { reintento = 0; corta(); };
 
   const rms = (n, buf) => { n.getFloatTimeDomainData(buf); let s = 0; for (const v of buf) s += v * v; return Math.sqrt(s / buf.length); };
-  let bufP = null;
+  const LUGAR = { bombo: [3, 6], bajo: [11, 7], voz: [25, 9], plat: [41, 7] }; let bufP = null, ritmo = 0, lin = null;
   // una vez por cuadro
   O.mide = dt => {
     if (dt <= 0) return; if (reintento > 0 && (reintento -= dt) <= 0 && G.state.luces !== false) O.enciende();
@@ -49,13 +49,14 @@
     }
     O.oye = fuerte > 0.0015; quieto = O.oye ? 0 : quieto + dt;
     if (!O.oye && G.tactil) { // el celular no puede oír otras aplicaciones: sigue cada parte de la música del juego
-      const f = 0.2 + rc * 0.8, P = { bombo: G.Sound.pulse(), bajo: G.Sound.parte('bajo') * 0.75, voz: G.Sound.parte('voz'), plat: G.Sound.parte('plat') }; P.todo = Math.max(P.bombo, P.bajo * 0.7, P.voz * 0.6, P.plat * 0.5);
+      const f = 0.2 + rc * 0.8, p = G.Sound.pulse(), m = G.Sound.parte('menu') * 0.6, P = { bombo: Math.max(p, m), bajo: Math.max(G.Sound.parte('bajo') * 0.85, p * 0.6, m), voz: G.Sound.parte('voz'), plat: G.Sound.parte('plat') }; P.todo = Math.max(P.bombo, P.bajo * 0.7, P.voz * 0.6, P.plat * 0.5);
       for (const k in P) { const v = Math.min(1, P[k] * f); if (v > 0.4 && (antesM[k] || 0) <= 0.4) O.pega[k]++; antesM[k] = v; cae(k, v); } O.golpe = O.c.bombo;
-      const src = U.ef.barras.src; for (let i = 0; i < 48; i++) { const v = O.c[src] * (0.35 + 0.65 * Math.abs(Math.sin(i * 1.7 + ultimo * 2))) * (1 - i / 80); O.barras[i] += (v - O.barras[i]) * (1 - Math.exp(-dt * 14)); } return;
+      // barras: cada parte levanta las suyas, el bombo a los graves y los platillos a los agudos
+      const src = U.ef.barras.src, B = src === 'todo'; for (let i = 0; i < 48; i++) { let v = 0; for (const k in LUGAR) { const [a, b] = LUGAR[k], z = (i - a) / b; v += P[k] * f * (B ? 1 : k === src ? 1.15 : 0.35) * Math.exp(-z * z); } v = Math.min(1, v * (0.72 + 0.28 * Math.sin(i * 2.4 + ritmo * 5))); O.barras[i] += (v - O.barras[i]) * (1 - Math.exp(-dt * (v > O.barras[i] ? sube : baja * 1.2))); } ritmo += dt; return;
     }
     if (!O.oye) { const p = G.Sound.pulse(); if (p > 0.6 && antesP <= 0.6) { O.pega.bombo++; O.pega.todo++; aguanta = (1 - U.oye.sube) * 0.2; } antesP = p; if (p > O.golpe) O.golpe = p; cae('bombo', O.golpe); cae('bajo', p * 0.6); cae('voz', 0); cae('plat', 0); cae('todo', p * 0.6); for (let i = 0; i < 48; i++) O.barras[i] *= Math.exp(-dt * 6); return; }
-    an.getFloatFrequencyData(freq); const paso = E.sampleRate / an.fftSize, olvida = Math.exp(-dt / 3.5);
-    const banda = (a, b) => { const i0 = Math.max(1, Math.floor(a / paso)), i1 = Math.max(i0 + 1, Math.ceil(b / paso)); let t = 0; for (let i = i0; i < i1; i++) t += Math.pow(10, Math.max(-140, freq[i]) / 20); return t / Math.sqrt(i1 - i0); };
+    an.getFloatFrequencyData(freq); const paso = E.sampleRate / an.fftSize, olvida = Math.exp(-dt / 3.5), tope = Math.min(freq.length, Math.ceil(12200 / paso) + 1); lin = lin || new Float32Array(freq.length); for (let i = 0; i < tope; i++) lin[i] = Math.exp(Math.max(-140, freq[i]) * 0.1151292546);
+    const banda = (a, b) => { const i0 = Math.max(1, Math.floor(a / paso)), i1 = Math.min(tope, Math.max(i0 + 1, Math.ceil(b / paso))); let t = 0; for (let i = i0; i < i1; i++) t += lin[i]; return t / Math.sqrt(i1 - i0); };
     // cada banda se compara con su propio máximo reciente: responde igual con el volumen alto o bajo
     const v = [banda(35, 150), banda(300, 2200), banda(3500, 12000)].map((x, i) => { pico[i] = Math.max(x, pico[i] * olvida, 1e-4); return Math.pow(x / pico[i], 1.6); });
     // bombo: subida brusca de lo más grave. Con más reactividad, basta una subida más chica

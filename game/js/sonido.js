@@ -8,7 +8,7 @@
   // 1 justo en el golpe de la música, baja a 0 enseguida: lo usa el dibujo para latir al ritmo
   S.pulse = () => { if (!A) return 0; const n = oido(); while (beats.length > 1 && beats[1] <= n) beats.shift(); const d = cedida ? 9 : n - (beats[0] || -9); return d < 0 ? 0 : Math.exp(-d * 7); };
   // ritmo de cada parte de la música del juego: en el celular las luces lo siguen
-  const toques = { bajo: [], voz: [], plat: [] }, toca = (k, t) => { const l = toques[k]; l.push(t); if (l.length > 12) l.shift(); };
+  const toques = { bajo: [], voz: [], plat: [], menu: [] }, toca = (k, t) => { const l = toques[k]; l.push(t); if (l.length > 12) l.shift(); };
   S.parte = k => { if (!A) return 0; const l = toques[k], n = oido(); while (l.length > 1 && l[1] <= n) l.shift(); const d = n - (l.length ? l[0] : -9); return d < 0 ? 0 : Math.exp(-d * (k === 'voz' ? 3.5 : 7)); };
   // el sonido se prepara dormido poco después de abrir: encenderlo en el primer toque congelaba la pantalla un momento
   let espera = false; S.prepara = () => { if (A) return; crea(); if (A) { espera = true; A.suspend(); } };
@@ -41,7 +41,7 @@
         if (play && n >= 3 && s % 4 === 2) { hiss(t, 0.05, 0.12, 7000, mus); toca('plat', t); }
         if (play && n >= 6 && s % 8 === 4) hiss(t, 0.14, 0.2, 1800, mus, 'bandpass');
         if (n >= 10 && s % 2 === 1) { tone(t, note((stepN * 3) % 7, root * 8), d * 0.9, 'square', 0.028, mus, 0, 2400); toca('voz', t); }
-        if (!play && s % 4 === 2) tone(t, note([0, 2, 4, 3][(stepN >> 2) % 4], root * 8), d * 3, 'sine', 0.05, mus);
+        if (!play && s % 4 === 2) tone(t, note([0, 2, 4, 3][(stepN >> 2) % 4], root * 8), d * 3, 'sine', 0.05, mus), toca('menu', t);
       }
       nextT += d; stepN++;
     }
