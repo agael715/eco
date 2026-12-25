@@ -1,8 +1,8 @@
 {
-  "version": 8,
+  "version": 9,
   "shell": 1,
-  "commit": "1cbb69fef4faedbbcac38a38101491211e01c2d8",
-  "notes": "Eco 1.9: versión para celular con joystick, partida sincronizada con la computadora y más fluidez",
+  "commit": "a82e36d3154a054a9b96ef94f25e2e51c0e7d318",
+  "notes": "Eco 1.9.1: luces de la música fluidas, menús a 60 cuadros y sin tirones al tocar",
   "files": {
     "css/estilo.css": {
       "size": 15809,
@@ -17,16 +17,16 @@
       "sha256": "66f6e4e6fe451a051e49b955e2fa05f59e4c2d3f1438576b897b83ba4aac1e1a"
     },
     "js/dibujo.js": {
-      "size": 71605,
-      "sha256": "a7502cef55fd14df203008331a34b9b732c77c679663d2532aef7caa3ec27ce9"
+      "size": 71182,
+      "sha256": "e58d2e3e770dafe893c36138b1e179e53a7f46f2df4737b552c05140135502c6"
     },
     "js/juego.js": {
-      "size": 17950,
-      "sha256": "7fbba37c8b0e930e16278410e6b62df15cc04d668881feca406ea7cb819c6397"
+      "size": 18352,
+      "sha256": "6cb6c4c8bdff9ceac05d8fc4cc4bdd9289cfa16fb63722ae732493113c3437d4"
     },
     "js/movil.js": {
-      "size": 16764,
-      "sha256": "d07501f488e134bb5afb4c0bfa1469608095c444c87c77a3d81b9e31ff5fd7c5"
+      "size": 16766,
+      "sha256": "e9808161535a9818ce2b0f5e9f03d2fefa58cbad6df6c5a1aa079df8c7aeb584"
     },
     "js/nube.js": {
       "size": 6825,
@@ -37,20 +37,20 @@
       "sha256": "f53a9810b72265dd2987429bdca43abd18271b3fa80f2e990299407300011991"
     },
     "js/sonido.js": {
-      "size": 6010,
-      "sha256": "586f72ad6139d1a2a6f67a937017b5f03055a8b6217ea13756b673e66a50aac1"
+      "size": 6709,
+      "sha256": "bdafcf68b5ca929b2752f67ff9903458d9218f79fe51f7f463203b0a8c2b3a9f"
     },
     "js/tabla.js": {
       "size": 2018,
       "sha256": "12888c33efd5609df144d40ac97e2b7607440bf524af0f59cf8f9afe89853959"
     },
     "js/ui.js": {
-      "size": 28558,
-      "sha256": "3c70d0ac57a5e41d8a9f580b73836787c52d459fc672996ae3bc67995970253f"
+      "size": 30536,
+      "sha256": "b286c9cae7cc024e7c7f8f2ec285362427a77aa8e49352fd030369b279d2c081"
     },
     "js/version.js": {
-      "size": 153,
-      "sha256": "4c7b6990ab0c0e666fb8cd48481c8ce49d1df13d05976d7b4b087db3f521d8a6"
+      "size": 155,
+      "sha256": "f4ac2c1ac2143e261a5a2c3246972cc8965299dd87ced3e3b86aa149e3e030ed"
     }
   }
 }
