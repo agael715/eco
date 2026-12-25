@@ -1,7 +1,7 @@
 // Oído de Eco: escucha lo que suena en la computadora (Spotify, el navegador…) y lo convierte en luz.
 // Solo mide el volumen por frecuencias en este momento: no graba, no guarda y no manda nada.
 (function () {
-  const G = window.G, O = G.Oido = { bombos: 0, golpe: 0, c: { bombo: 0, bajo: 0, voz: 0, plat: 0, todo: 0 }, pega: { bombo: 0, bajo: 0, voz: 0, plat: 0, todo: 0 }, resto: 0, oye: false, ajena: false, estado: 'apagado', barras: new Float32Array(48) };
+  const G = window.G, O = G.Oido = { golpe: 0, c: { bombo: 0, bajo: 0, voz: 0, plat: 0, todo: 0 }, pega: { bombo: 0, bajo: 0, voz: 0, plat: 0, todo: 0 }, resto: 0, oye: false, ajena: false, estado: 'apagado', barras: new Float32Array(48) };
   let E = null, an = null, anK = null, anB = null, ondaK, ondaB, lento = 0, picoK = 1e-4, picoB2 = 1e-4, valle = 0, flujo = null, freq, onda, reintento = 0, pidiendo = false, quieto = 9, activa = 0, silencio = 0, propio = 0, ultimo = 9;
   const lentos = {}, desde = {}, antesM = {}; let aguanta = 0, antesP = 0, picoS = 0;
   const pico = [0, 0, 0], picoB = new Float32Array(48), crudo = new Float32Array(48);
@@ -63,7 +63,7 @@
     const s0 = fuerte, ek = rms(anK, ondaK), eb = rms(anB, ondaB); picoK = Math.max(ek, picoK * Math.exp(-dt / 2.2), s0 * 0.15, 1e-4); picoB2 = Math.max(eb, picoB2 * Math.exp(-dt / 2.2), s0 * 0.15, 1e-4);
     const k = ek / picoK, salto = (ek - lento) / picoK; lento += (ek - lento) * Math.min(1, dt * (ek < lento ? 22 : 7));
     // un golpe cuenta si se parece a los más fuertes de los últimos segundos: así una nota de bajo no pasa por bombo
-    picoS = Math.max(salto, picoS * Math.exp(-dt / 4)); if (k > 0.3 && salto > Math.max(0.42 - rc * 0.2, picoS * (0.9 - rc * 0.36)) && ultimo > 0.3 - rc * 0.14) { ultimo = 0; O.golpe = Math.min(1, 0.55 + k * 0.45); aguanta = (1 - U.oye.sube) * 0.2; O.bombos++; O.pega.bombo++; }
+    picoS = Math.max(salto, picoS * Math.exp(-dt / 4)); if (k > 0.3 && salto > Math.max(0.42 - rc * 0.2, picoS * (0.9 - rc * 0.36)) && ultimo > 0.3 - rc * 0.14) { ultimo = 0; O.golpe = Math.min(1, 0.55 + k * 0.45); aguanta = (1 - U.oye.sube) * 0.2; O.pega.bombo++; }
     // bajo: se le resta su propio piso, para que un bajo sostenido también se vea moverse
     const n = eb / picoB2; valle += (n - valle) * Math.min(1, dt * (n < valle ? 14 : 0.7)); const linea = Math.min(1, Math.max(0, (n - valle * 0.75) / Math.max(0.25, 1 - valle * 0.75)));
     const vz = oido(v[1]), pl = oido(v[2]), bj = oido(linea), td = Math.min(1, bj * 0.35 + O.golpe * 0.3 + vz * 0.35 + pl * 0.15);

@@ -1,4 +1,4 @@
-:root { --cian: #5fe0ff; --luz: #ffe66b; --rosa: #ff5f8f; --texto: #eef0ff; --suave: #a9b2de; --f: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; }
+:root { --cian: #5fe0ff; --luz: #ffe66b; --texto: #eef0ff; --suave: #a9b2de; --f: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; }
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; overflow: hidden; background: #070918; color: var(--texto); font: 500 17px/1.4 var(--f); user-select: none; }
 canvas#lienzo { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }

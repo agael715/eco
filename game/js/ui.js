@@ -173,7 +173,11 @@
   G.on('empieza', () => document.body.classList.remove('choque'));
 
   // ---- bucle ----
+  // en los menús del celular el velo tapa el 90 %: la partida de atrás se pinta un cuadro sí y uno no, y el tiempo queda para lo que sí se ve
+  const TAPADA = new Set(TAC ? ['titulo', 'personaje', 'tabla'] : []); let debe = 0;
   G.tick = dt => {
+    if (TAC) { M.anima(dt); if (G.sceneName === 'personaje') casillas(dt); }
+    if (TAPADA.has(G.sceneName) && !debe) { debe = dt; return; } dt += debe; debe = 0;
     const r = G.run; let k = 1;
     if (r.demo) {
       acc = Math.min(acc + dt, 0.1); while (acc >= K.DT && !r.over) { if (botN++ % 5 === 0) botDir = G.bot(r, 1); G.step(r, botDir); acc -= K.DT; }
@@ -181,7 +185,7 @@
     } else if (!r.over && !G.paused) {
       slow = Math.max(0, slow - dt); acc = Math.min(acc + dt * (1 - 0.6 * Math.sin(Math.PI * Math.min(1, slow / 0.16))), 0.1); const d = dir(); while (acc >= K.DT && !r.over) { G.step(r, d); acc -= K.DT; } k = acc / K.DT;
     } else if (r.over && G.sceneName === 'juego') { overT += dt; if (overT > 1.45) results(); }
-    G.Oido.mide(dt); D.musica(dt); if (G.sceneName === 'musica') { for (const k in med) med[k].style.transform = `scaleX(${G.Oido.c[k].toFixed(3)})`; if ((bandaT += dt) > 0.6) { bandaT = 0; estado(); } } if (TAC) { M.anima(dt); if (G.sceneName === 'personaje') casillas(dt); } else if (G.sceneName === 'titulo') { if (pest === 'skins') skinsAnim(dt); else estelasAnim(dt); } if (G.sceneName === 'tabla' && (tablaT += dt) > 20) { tablaT = 0; G.Tabla.manda(); } if (enNube() && (tablaT += dt) > 0.5) { tablaT = 0; pintaNube(); } if (cuenta) cuenta(dt);
+    G.Oido.mide(dt); D.musica(dt); if (G.sceneName === 'musica') { for (const k in med) med[k].style.transform = `scaleX(${G.Oido.c[k].toFixed(3)})`; if ((bandaT += dt) > 0.6) { bandaT = 0; estado(); } } if (!TAC && G.sceneName === 'titulo') { if (pest === 'skins') skinsAnim(dt); else estelasAnim(dt); } if (G.sceneName === 'tabla' && (tablaT += dt) > 20) { tablaT = 0; G.Tabla.manda(); } if (enNube() && (tablaT += dt) > 0.5) { tablaT = 0; pintaNube(); } if (cuenta) cuenta(dt);
     D.frame(r, G.paused ? 0 : !TAC && r.over && !r.demo && overT < 0.6 ? dt * (0.35 + 0.65 * (overT / 0.6) ** 2) : dt, Math.min(1, k));
   };
   // celular: al jugar va a la velocidad de la pantalla si el aparato alcanza, o a 60; los menús van a 60 mientras los usas y a 30 si nadie toca, para que no se caliente.

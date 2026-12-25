@@ -96,10 +96,10 @@
     { id: 'helice', name: 'Hélice', how: 'récord de 20 luces', need: 20, val: s => top(s) },
   ];
   G.tieneEstela = id => { const e = G.ESTELAS.find(k => k.id === id); return !!e && e.val(G.state) >= e.need; };
-  // Marca como ganadas las que ya cumplen y devuelve las nuevas
   // mientras se arrastra una barra se guarda al terminar, no en cada movimiento
   let luego = 0; G.guarda = () => { clearTimeout(luego); luego = setTimeout(ya, 400); }; const ya = () => { if (luego) { clearTimeout(luego); luego = 0; G.save(); } };
   addEventListener('change', ya); addEventListener('pagehide', ya); document.addEventListener('visibilitychange', () => { if (document.hidden) ya(); });
+  // Marca como ganadas las que ya cumplen y devuelve las nuevas
   G.unlock = () => { const S = G.state, n = G.SKINS.filter(k => k.val(S) >= k.need && !S.seen.includes(k.id)); for (const k of n) S.seen.push(k.id); return n; };
 
   // ---- ecos ----
@@ -124,7 +124,7 @@
     if (run.score >= 4 && u < 0.26) type = v < 0.36 ? 'hielo' : v < 0.7 || run.echoes.length < 5 ? 'doble' : 'olvido';
     const time = Math.max(K.TIME_MIN, K.TIME0 - K.TIME_STEP * run.taken);
     run.light = { x: best.x, y: best.y, type, t: time, max: time, age: 0 };
-    run.spots.push(best); G.emit('luz', run.light);
+    run.spots.push(best);
   }
 
   G.start = (mode, demo) => {

@@ -59,7 +59,7 @@
   // golpe de la música: la malla ondula desde el centro (con pausa entre ondas para no distraer)
   // Corre siempre, también en pausa, para que el panel enseñe cómo queda. Nada de esto toca las reglas del juego.
   let recorrido = 0, onda = 9, luzT = 9, dest = 0, tf = 0; const brasas = [], visto = {}; const gana = c => c * (1 + c * 1.1);
-  D.fx = F; D.destellos = 0; D.giro = () => giro;
+  D.fx = F;
   D.musica = dt => {
     const U = G.fx(), O = G.Oido, si = G.state.luces !== false, lo = U.oye.min, hi = U.oye.max; tf += dt; onda += dt; luzT += dt;
     for (const k of G.FX) { const e = U.ef[k]; F[k] = si && e.on ? Math.min(2.1, gana(e.cant) * (lo + (hi - lo) * Math.min(1, O.c[e.src]))) : 0; }
@@ -67,7 +67,7 @@
     if ((g = pego('malla')) && onda > 0.4) { onda = 0; wave(W / 2, H / 2, 0.55 * Math.min(1.9, g) * calm); }
     if ((g = pego('chispas'))) for (let i = 0, n = Math.round(9 * g * calm) + 1; i < n && brasas.length < 170; i++) { const X = Math.random() * W, ab = Math.random() < 0.7; brasas.push({ x: X, y: ab ? H + 4 : -4, vx: (Math.random() - 0.5) * 90, vy: (ab ? -1 : 0.6) * (190 + Math.random() * 330), l: 1, d: 0.8 + Math.random() * 0.9, z: 3 + Math.random() * 5, m: Math.random() * 90 - 45 }); }
     // destellos: nunca más de dos por segundo y siempre detrás de los personajes
-    if ((g = pego('destello')) && luzT > 0.5) { luzT = 0; dest = Math.min(0.34, 0.16 * g) * calm; D.destellos++; } dest *= Math.exp(-dt * 7);
+    if ((g = pego('destello')) && luzT > 0.5) { luzT = 0; dest = Math.min(0.34, 0.16 * g) * calm; } dest *= Math.exp(-dt * 7);
     if (F.color > 0) giro = (giro + dt * F.color * 62 * calm) % 360; else if (giro) { giro += (giro > 180 ? 360 - giro : -giro) * Math.min(1, dt * 2.5); if (giro < 0.5 || giro > 359.5) giro = 0; }
     for (let i = brasas.length - 1; i >= 0; i--) { const b = brasas[i]; b.l -= dt / b.d; if (b.l <= 0) { brasas[i] = brasas[brasas.length - 1]; brasas.pop(); continue; } b.x += (b.vx + Math.sin(tf * 3 + b.m) * 40) * dt; b.y += b.vy * dt; b.vy *= Math.exp(-dt * 0.9); }
     for (const w of waves) w.a += dt; while (waves.length && waves[0].a > 1) waves.shift();
@@ -155,7 +155,7 @@
   }
 
   // ---- personaje: cuerpo, estirón y ojos ----
-  // o: { col, eyes: 'normal'|'furia'|'susto'|'frio', lx, ly (hacia dónde mira), blink }
+  // o: { col, eyes: 'normal'|'furia'|'susto'|'feliz', lx, ly (hacia dónde mira), blink }
   D.player = (x, y, r, skin, t, vx, vy, cc, o) => {
     const q = cc || c; o = o || {}; vx = vx || 0; vy = vy || 0; const sp = Math.min(1, Math.hypot(vx, vy) / K.SPEED), an = Math.atan2(vy, vx), B = o.col || ME, br = 1 + Math.sin(t * 4) * 0.025 * (1 - sp);
     q.save(); q.translate(x, y); q.save(); q.lineJoin = 'round'; q.rotate(an); q.scale((1 + 0.24 * sp) * br, (1 - 0.15 * sp) / br); if (skin !== 'cometa' && skin !== 'bala') q.rotate(-an);
@@ -271,28 +271,11 @@
   // la capa se parte en 10 x 6 cuadros y solo se pegan los que tienen puntos: casi toda está vacía
   const TX = 10, TY = 6, marca = (hay, X, Y) => { for (const a of [-3, 3]) for (const b of [-3, 3]) hay[clamp((Y + b) / H * TY | 0, 0, TY - 1) * TX + clamp((X + a) / W * TX | 0, 0, TX - 1)] = 1; };
   function pedazos({ g, hay }) { const w = g.width, h = g.height; for (let j = 0; j < TY; j++) for (let i = 0; i < TX; i++) { if (!hay[j * TX + i]) continue; let n = 1; while (i + n < TX && hay[j * TX + i + n]) n++; const x0 = Math.round(i * w / TX), x1 = Math.round((i + n) * w / TX), y0 = Math.round(j * h / TY), y1 = Math.round((j + 1) * h / TY); c.drawImage(g, x0, y0, x1 - x0, y1 - y0, x0 * W / w, y0 * H / h, (x1 - x0) * W / w, (y1 - y0) * H / h); i += n; } }
-  // caminos punteados: cada uno se pinta una sola vez. El que nace va en su propia capa, aparece poco a poco y al final se une a los demás
-  const capa = () => { const g = document.createElement('canvas'); return { g, x: g.getContext('2d'), hay: new Uint8Array(TX * TY) }; }, hechos = capa(), nuevo = capa(); let hechosK = '', hechosN = 0, nuevoE = null;
-  function puntos({ x, hay }, e) { const a = e.path, n = a.length / 2; x.fillStyle = COL[e.c]; x.beginPath(); let falta = 0; for (let i = 8; i < n + 7; i += 8) { const u = (i - 8) * 2, v = Math.min(i, n - 1) * 2, dx = a[v] - a[u], dy = a[v + 1] - a[u + 1], l = Math.hypot(dx, dy); while (falta <= l && l > 0) { const X = a[u] + dx * falta / l, Y = a[u + 1] + dy * falta / l; marca(hay, X, Y); x.moveTo(X + 2.6, Y); x.arc(X, Y, 2.6, 0, TAU); falta += 17; } falta -= l; } x.fill(); }
-  function trails(run, n) {
-    const m = S * D.dpr, w = Math.max(1, Math.round(W * m)), h = Math.max(1, Math.round(H * m)), limpia = k => { k.hay.fill(0); k.x.setTransform(1, 0, 0, 1, 0, 0); k.x.clearRect(0, 0, w, h); k.x.setTransform(w / W, 0, 0, h / H, 0, 0); };
-    const viejos = [], bebe = []; for (const e of run.echoes) (e.age >= K.BIRTH ? viejos : bebe).push(e);
-    clave = ''; // al volver a «Más fluido» los caminos se pintan de nuevo
-    const base = w + 'x' + h + ME + (run.nace || (run.nace = ++serie)); let k = base; for (const e of viejos) k += '|' + e.id + ';';
-    if (k !== hechosK) {
-      const suma = hechosK.startsWith(base) && k.startsWith(hechosK) && hechosN < viejos.length; for (const q of [hechos, nuevo]) if (q.g.width !== w || q.g.height !== h) { q.g.width = w; q.g.height = h; nuevoE = null; }
-      if (!suma) { limpia(hechos); hechosN = 0; } for (const e of viejos.slice(hechosN)) puntos(hechos, e); hechosK = k; hechosN = viejos.length;
-    }
-    const al = Math.max(0.14, 0.5 - n * 0.022), mas = 1 + Math.min(1, (F.fondo + F.rayos + F.color) / 2.5) * 0.8; c.globalAlpha = Math.min(1, al * mas); pedazos(hechos);
-    if (bebe.length) { const id = base + bebe.map(e => e.id); if (nuevoE !== id) { nuevoE = id; limpia(nuevo); for (const e of bebe) puntos(nuevo, e); } c.globalAlpha = Math.min(1, al * mas) * Math.min(1, bebe[0].age / K.BIRTH); pedazos(nuevo); }
-    c.globalAlpha = 1;
-  }
-  let serie = 0;
-  // «Más fluido»: el camino nuevo se va punteando poco a poco mientras nace el eco, para que ningún cuadro cargue con todo
-  const avance = new Map(); let clave = '';
-  function puntea(x, e, st, hasta) { const a = e.path, n = a.length / 2; x.fillStyle = COL[e.c]; for (; st.i < n + 7 && st.i < hasta; st.i += 8) { const u = (st.i - 8) * 2, v = Math.min(st.i, n - 1) * 2, dx = a[v] - a[u], dy = a[v + 1] - a[u + 1], l = Math.hypot(dx, dy); while (st.falta <= l && l > 0) { const X = a[u] + dx * st.falta / l, Y = a[u + 1] + dy * st.falta / l; marca(hechos.hay, X, Y); x.fillRect(X - 2.4, Y - 2.4, 4.8, 4.8); st.falta += 17; } st.falta -= l; } }
+  // caminos punteados: cada punto se pinta una sola vez, poco a poco mientras nace el eco, para que ningún cuadro cargue con todo
+  const hechos = { g: document.createElement('canvas'), hay: new Uint8Array(TX * TY) }; hechos.x = hechos.g.getContext('2d'); const avance = new Map(); let clave = '', serie = 0;
+  function puntea(x, e, st, hasta) { const a = e.path, n = a.length / 2; x.fillStyle = COL[e.c]; x.beginPath(); for (; st.i < n + 7 && st.i < hasta; st.i += 8) { const u = (st.i - 8) * 2, v = Math.min(st.i, n - 1) * 2, dx = a[v] - a[u], dy = a[v + 1] - a[u + 1], l = Math.hypot(dx, dy); while (st.falta <= l && l > 0) { const X = a[u] + dx * st.falta / l, Y = a[u + 1] + dy * st.falta / l; marca(hechos.hay, X, Y); if (ligero) x.rect(X - 2.4, Y - 2.4, 4.8, 4.8); else { x.moveTo(X + 2.6, Y); x.arc(X, Y, 2.6, 0, TAU); } st.falta += 17; } st.falta -= l; } x.fill(); }
   function caminos(run, n) {
-    const m = S, w = Math.max(1, Math.round(W * m)), h = Math.max(1, Math.round(H * m)), k = w + 'x' + h + ME + (run.nace || (run.nace = ++serie)), x = hechos.x; hechosK = ''; nuevoE = null;
+    const m = S * (ligero ? 1 : D.dpr), w = Math.max(1, Math.round(W * m)), h = Math.max(1, Math.round(H * m)), k = ligero + w + 'x' + h + ME + (run.nace || (run.nace = ++serie)), x = hechos.x;
     let limpio = k !== clave; if (!limpio) for (const id of avance.keys()) if (!run.echoes.some(e => e.id === id)) { limpio = true; break; }
     if (limpio) { clave = k; avance.clear(); hechos.hay.fill(0); if (hechos.g.width !== w || hechos.g.height !== h) { hechos.g.width = w; hechos.g.height = h; } x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h); x.setTransform(w / W, 0, 0, h / H, 0, 0); }
     for (const e of run.echoes) { let st = avance.get(e.id); if (!st) avance.set(e.id, st = { i: 8, falta: 0 }); const t = e.path.length / 2 + 8; if (st.i < t) puntea(x, e, st, e.age >= K.BIRTH ? t : Math.min(t, 8 + t * e.age / K.BIRTH * 1.2)); }
@@ -333,19 +316,20 @@
         for (const w of wells) { const ex = x - w[0], ey = y - w[1], d2 = ex * ex + ey * ey; if (d2 > 60000) continue; const d = Math.sqrt(d2) || 1, q = w[2] * Math.exp(-d2 / 13000); dx += ex / d * q; dy += ey / d * q; } }
       gp[k] = x + dx * edge; gp[k + 1] = y + dy * edge;
     }
-    c.beginPath();
-    for (let j = 1; j < GY; j++) for (let i = 0; i <= GX; i++) { const k = (j * (GX + 1) + i) * 2; i ? c.lineTo(gp[k], gp[k + 1]) : c.moveTo(gp[k], gp[k + 1]); }
-    for (let i = 1; i < GX; i++) for (let j = 0; j <= GY; j++) { const k = (j * (GX + 1) + i) * 2; j ? c.lineTo(gp[k], gp[k + 1]) : c.moveTo(gp[k], gp[k + 1]); }
-    c.strokeStyle = blend(2); c.globalAlpha = 0.12 + F.malla * 0.17 * calm; c.lineWidth = 1.5 + Math.min(1.2, F.malla) * calm; c.stroke(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    // línea por línea: trazarla toda junta obliga a preparar una figura del tamaño de la pantalla en cada cuadro
+    c.strokeStyle = blend(2); c.globalAlpha = 0.12 + F.malla * 0.17 * calm; c.lineWidth = 1.5 + Math.min(1.2, F.malla) * calm;
+    const linea = (k, paso, n) => { c.beginPath(); c.moveTo(gp[k], gp[k + 1]); for (; n > 0; n--) { k += paso; c.lineTo(gp[k], gp[k + 1]); } c.stroke(); };
+    for (let j = 1; j < GY; j++) linea(j * (GX + 1) * 2, 2, GX); for (let i = 1; i < GX; i++) linea(i * 2, (GX + 1) * 2, GY);
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
 
   const q = {}, pts = []; let listo = '', calmaN = 0;
-  // «Más fluido»: todo lo que va a aparecer se deja listo al empezar, una cosa por cuadro, para que nada se prepare en pleno golpe
+  // todo lo que va a aparecer se deja listo al empezar, una cosa por cuadro, para que nada se prepare en pleno golpe
   // la primera vez que se usa la letra gigante tarda: se prepara en el menú, no al tocar Jugar
   D.prepara = () => { numero(0, 0); numero(1, 0); };
-  const lista = []; const numero = (n, st) => letra(String(n), 520, PAL[st % PAL.length][2], 0, ligero ? 0.28 : 0.5).g, aviso = (t, z, k) => letra(t, z, k, 9, Math.min(2.5, Math.max(1, S * D.dpr * 1.15))).g;
+  const lista = []; const numero = (n, st) => letra(String(n), 520, PAL[st % PAL.length][2], 0, ligero ? 0.28 : 0.5), aviso = (t, z, k) => letra(t, z, k, 9, Math.min(2.5, Math.max(1, S * D.dpr * 1.15)));
   G.on('empieza', () => {
-    lista.length = 0; if (!ligero || !G.run || G.run.demo) return; for (const n of [0, 1]) lista.push(() => numero(n, 0)); for (const k of [ME, '#ffffff', ...Object.values(LIGHT), ...COL]) lista.push(() => glow(k)); for (const k of COL) lista.push(() => cuerpo(k), () => bola(k)); for (const k in LIGHT) lista.push(() => rayitos(LIGHT[k]), () => bola(LIGHT[k]), () => aviso(NAME[k] || '+1', k === 'normal' ? 44 : 50, LIGHT[k]));
+    lista.length = 0; if (!G.run || G.run.demo) return; for (const n of [0, 1]) lista.push(() => numero(n, 0)); for (const k of [ME, '#ffffff', ...Object.values(LIGHT), ...COL]) lista.push(() => glow(k)); if (ligero) for (const k of COL) lista.push(() => cuerpo(k), () => bola(k)); if (ligero) for (const k in LIGHT) lista.push(() => rayitos(LIGHT[k]), () => bola(LIGHT[k])); for (const k in LIGHT) lista.push(() => aviso(NAME[k] || '+1', k === 'normal' ? 44 : 50, LIGHT[k]));
     lista.push(() => aviso('¡CASI!', 38, ME), () => aviso('¡NUEVO RÉCORD!', 92, '#ffe66b'));
   });
   // k = fracción entre el paso anterior y el actual; dt = tiempo real
@@ -359,14 +343,14 @@
     const sh = trauma * trauma * 30 * calm, sx = Math.sin(time * 71) * sh, sy = Math.cos(time * 83) * sh;
     const cam = (X, m) => { X.setTransform(m, 0, 0, m, 0, 0); X.translate(ox + W * S / 2 + sx, oy + H * S / 2 + sy); X.scale(S * zoom, S * zoom); X.translate(-cx, -cy); };
     const px = (x - W / 2) / W, py = (y - H / 2) / H;
-    c.setTransform(D.dpr, 0, 0, D.dpr, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; if (lista.length) c.drawImage(lista.shift()(), 0, 0, 4, 4); c.fillStyle = blend(0, 0.55); c.fillRect(0, 0, vw, vh);
+    c.setTransform(D.dpr, 0, 0, D.dpr, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; if (lista.length) { const L = lista.shift()(); c.drawImage(L.g || L, 0, 0, 4, 4); } c.fillStyle = blend(0, 0.55); c.fillRect(0, 0, vw, vh);
     cam(c, D.dpr); c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip();
     const frozen = run.freeze > 0, n = run.echoes.length;
     for (const e of run.echoes) { const tt = e.age >= K.BIRTH && !frozen && !run.over ? e.t + k * K.DT : e.t; e.dt = tt; G.echoAt(e, tt, q); e.dx = q.x; e.dy = q.y; G.echoAt(e, tt + 0.02, q); e.vx = (q.x - e.dx) / 0.02; e.vy = (q.y - e.dy) / 0.02; }
-    const show = run.mode !== 'memoria' || run.over, camino = show && (!run.over || demo); backdrop(run, beat, px, py); if (ligero && camino) caminos(run, n);
-    if (!demo) { c.save(); c.translate(W / 2 - px * 24, H / 2 + 24 - py * 18); const z = 1 + kick * 0.09 + F.fondo * 0.035 * calm; c.scale(z, z); c.globalAlpha = 0.08 + kick * 0.16 + F.fondo * 0.07; const L = letra(String(run.score), 520, PAL[stage % PAL.length][2], 0, ligero ? 0.28 : 0.5); c.drawImage(L.g, -L.w / 2, -L.h / 2, L.w, L.h); c.restore(); c.globalAlpha = 1; if (ligero && !run.over) { const sig = run.score + 1 + '|' + stage; if (sig !== listo && ++calmaN > 25) { listo = sig; calmaN = 0; const k = Math.floor((run.taken + 1) / 6); lista.push(() => numero(run.score + 1, k), () => numero(run.score + 2, k)); } } }
+    const show = run.mode !== 'memoria' || run.over, camino = show && (!run.over || demo); backdrop(run, beat, px, py); if (camino) caminos(run, n);
+    if (!demo) { c.save(); c.translate(W / 2 - px * 24, H / 2 + 24 - py * 18); const z = 1 + kick * 0.09 + F.fondo * 0.035 * calm; c.scale(z, z); c.globalAlpha = 0.08 + kick * 0.16 + F.fondo * 0.07; const L = numero(run.score, stage); c.drawImage(L.g, -L.w / 2, -L.h / 2, L.w, L.h); c.restore(); c.globalAlpha = 1; if (!run.over) { const sig = run.score + 1 + '|' + stage; if (sig !== listo && ++calmaN > 25) { listo = sig; calmaN = 0; const k = Math.floor((run.taken + 1) / 6); lista.push(() => numero(run.score + 1, k), () => numero(run.score + 2, k)); } } }
     // caminos: puntos en reposo y, delante de cada eco, el tramo que viene
-    c.lineCap = 'round'; c.lineJoin = 'round'; if (camino && !ligero) trails(run, n);
+    c.lineCap = 'round'; c.lineJoin = 'round';
     if (show) for (const e of run.echoes) {
       if (run.killer === e && ligero) fila(e); else if (run.killer === e) { c.setLineDash([1, 16]); c.globalAlpha = 1; c.lineWidth = 9; c.strokeStyle = COL[e.c]; c.lineDashOffset = -time * 70; c.stroke(pathOf(e)); c.setLineDash([]); }
       if (e.age >= K.BIRTH && !run.over && !frozen) for (let i = 0, m = ligero ? 2 : 5; i < m; i++) { c.globalAlpha = (1 - i / m) * Math.max(0.22, 0.5 - n * 0.015); c.lineWidth = 6 - i * 0.7; c.beginPath(); G.echoAt(e, e.dt + i * 0.09, q); c.moveTo(q.x, q.y); G.echoAt(e, e.dt + i * 0.09 + 0.05, q); c.lineTo(q.x, q.y); G.echoAt(e, e.dt + i * 0.09 + 0.09, q); c.lineTo(q.x, q.y); c.stroke(); }
@@ -432,6 +416,6 @@
     for (let i = walls.length - 1; i >= 0; i--) { const w = walls[i]; w.a += dt * 2.4; if (w.a >= 1) { walls.splice(i, 1); continue; } const v = w.x < 40 || w.x > W - 40, L = 40 + 200 * out3(w.a), X = w.x < 40 ? 0 : W, Y = w.y < 40 ? 0 : H; c.globalAlpha = 1 - w.a; c.strokeStyle = ME; c.lineWidth = 9 * (1 - w.a) + 2; c.beginPath(); if (v) { c.moveTo(X, clamp(w.y - L, 0, H)); c.lineTo(X, clamp(w.y + L, 0, H)); } else { c.moveTo(clamp(w.x - L, 0, W), Y); c.lineTo(clamp(w.x + L, 0, W), Y); } c.stroke(); c.globalAlpha = 1; }
 
     cam(c, D.dpr); c.textAlign = 'center'; c.textBaseline = 'middle';
-    for (let i = texts.length - 1; i >= 0; i--) { const t = texts[i]; t.a += dt; const a = t.a / t.d; if (a >= 1) { texts.splice(i, 1); continue; } if (demo) continue; const L = letra(t.s, t.z, t.c, 9, Math.min(2.5, Math.max(1, S * D.dpr * 1.15))), w = L.w / 2, z = back(Math.min(1, t.a / 0.22)); c.save(); c.translate(clamp(t.x, w, W - w), Math.max(44, t.y - out3(a) * 46)); c.scale(z, z); c.rotate((1 - Math.min(1, t.a / 0.22)) * -0.15); c.globalAlpha = a > 0.65 ? (1 - a) / 0.35 : 1; c.drawImage(L.g, -L.w / 2, -L.h / 2, L.w, L.h); c.restore(); } c.globalAlpha = 1;
+    for (let i = texts.length - 1; i >= 0; i--) { const t = texts[i]; t.a += dt; const a = t.a / t.d; if (a >= 1) { texts.splice(i, 1); continue; } if (demo) continue; const L = aviso(t.s, t.z, t.c), w = L.w / 2, z = back(Math.min(1, t.a / 0.22)); c.save(); c.translate(clamp(t.x, w, W - w), Math.max(44, t.y - out3(a) * 46)); c.scale(z, z); c.rotate((1 - Math.min(1, t.a / 0.22)) * -0.15); c.globalAlpha = a > 0.65 ? (1 - a) / 0.35 : 1; c.drawImage(L.g, -L.w / 2, -L.h / 2, L.w, L.h); c.restore(); } c.globalAlpha = 1;
   };
 })();
