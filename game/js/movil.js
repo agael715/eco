@@ -89,7 +89,7 @@
     if (k === 'vibra') { S.vibra = v === 'si'; if (S.vibra && navigator.vibrate) navigator.vibrate(60); } else if (k === 'graf') { S.graf = v; S.grafN = 0; S.graf60 = false; G.Draw.resize(); } else { S.joy[k] = v; G.Draw.resize(); } G.save(); pinta();
   }
   document.addEventListener('input', e => {
-    const id = e.target.id, v = e.target.value / 100, S = G.state; if (/^j-/.test(id)) { S.joy[id.slice(2)] = v; lugar(); G.save(); pinta(); } else if (id === 'v-mus' || id === 'v-sfx') setTimeout(pinta);
+    const id = e.target.id, v = e.target.value / 100, S = G.state; if (/^j-/.test(id)) { S.joy[id.slice(2)] = v; lugar(); G.guarda(); pinta(); } else if (id === 'v-mus' || id === 'v-sfx') setTimeout(pinta);
     else if (id === 'l-sens') { UI.edita(m => { m.oye.sens = v; }); pinta(); } else if (id === 'l-cant') { UI.edita(m => { for (const f of G.FX) if (m.ef[f].on && f !== 'destello') m.ef[f].cant = v; }); pinta(); }
   });
   // true si el botón era de aquí

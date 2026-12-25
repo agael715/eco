@@ -3,19 +3,23 @@
   const G = window.G; let A = null, out, mus, sfx, oye = null, cedida = false, timer = null, nextT = 0, stepN = 0, noiseB;
   const SC = [0, 3, 5, 7, 10], note = (i, base) => (base || 220) * Math.pow(2, (SC[((i % 5) + 5) % 5] + 12 * Math.floor(i / 5)) / 12);
   const S = G.Sound = {}, beats = [];
+  // reloj parejo de lo que se está oyendo: el del sistema avanza a brincos y va adelante de la bocina
+  let rel = 0, relP = 0; const oido = () => { const p = performance.now() / 1000, d = p - relP, c = A.currentTime - Math.min(0.35, A.outputLatency || A.baseLatency || 0); relP = p; rel += Math.min(0.1, d); const e = c - rel; rel = Math.abs(e) > 0.12 ? c : rel + e * Math.min(1, d * 4); return rel; };
   // 1 justo en el golpe de la música, baja a 0 enseguida: lo usa el dibujo para latir al ritmo
-  S.pulse = () => { if (!A) return 0; while (beats.length > 1 && beats[1] <= A.currentTime) beats.shift(); const d = cedida ? 9 : A.currentTime - (beats[0] || -9); return d < 0 ? 0 : Math.exp(-d * 7); };
+  S.pulse = () => { if (!A) return 0; const n = oido(); while (beats.length > 1 && beats[1] <= n) beats.shift(); const d = cedida ? 9 : n - (beats[0] || -9); return d < 0 ? 0 : Math.exp(-d * 7); };
   // ritmo de cada parte de la música del juego: en el celular las luces lo siguen
   const toques = { bajo: [], voz: [], plat: [] }, toca = (k, t) => { const l = toques[k]; l.push(t); if (l.length > 12) l.shift(); };
-  S.parte = k => { if (!A) return 0; const l = toques[k], n = A.currentTime; while (l.length > 1 && l[1] <= n) l.shift(); const d = n - (l.length ? l[0] : -9); return d < 0 ? 0 : Math.exp(-d * (k === 'voz' ? 3.5 : 7)); };
-  S.unlock = () => {
-    if (A) { if (A.state === 'suspended') A.resume(); return; }
+  S.parte = k => { if (!A) return 0; const l = toques[k], n = oido(); while (l.length > 1 && l[1] <= n) l.shift(); const d = n - (l.length ? l[0] : -9); return d < 0 ? 0 : Math.exp(-d * (k === 'voz' ? 3.5 : 7)); };
+  // el sonido se prepara dormido poco después de abrir: encenderlo en el primer toque congelaba la pantalla un momento
+  let espera = false; S.prepara = () => { if (A) return; crea(); if (A) { espera = true; A.suspend(); } };
+  S.unlock = () => { if (!A) crea(); else if (espera || A.state === 'suspended') A.resume(); espera = false; };
+  function crea() {
     try { A = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
     const comp = A.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; comp.connect(A.destination); oye = A.createAnalyser(); oye.fftSize = 2048; comp.connect(oye);
     out = A.createGain(); out.gain.value = 0.8; out.connect(comp); mus = A.createGain(); sfx = A.createGain(); mus.connect(out); sfx.connect(out); S.volume();
     const n = A.sampleRate * 0.6; noiseB = A.createBuffer(1, n, A.sampleRate); const d = noiseB.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     nextT = A.currentTime + 0.1; timer = setInterval(sched, 40);
-  };
+  }
   S.volume = () => { if (!A) return; mus.gain.setTargetAtTime(cedida ? 0 : G.state.music * 0.55, A.currentTime, cedida ? 0.4 : 0.05); sfx.gain.setTargetAtTime(G.state.sfx, A.currentTime, 0.05); };
   // si suena música de otra aplicación, la del juego se calla y le deja el lugar
   S.cede = v => { cedida = v; S.volume(); }; S.salida = () => oye;
@@ -27,7 +31,7 @@
   function hiss(t, d, v, f, to, type) { const s = A.createBufferSource(), g = A.createGain(), b = A.createBiquadFilter(); s.buffer = noiseB; b.type = type || 'highpass'; b.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(b); b.connect(g); g.connect(to || sfx); s.start(t, Math.random() * 0.1, d + 0.02); }
   const BASS = [0, 0, 3, -2];
   function sched() {
-    const r = G.run, play = r && !r.demo && !r.over && !G.paused, n = play ? r.taken : 0; if (A.currentTime > nextT + 0.5) nextT = A.currentTime + 0.05;
+    if (espera) return; const r = G.run, play = r && !r.demo && !r.over && !G.paused, n = play ? r.taken : 0; if (A.currentTime > nextT + 0.5) nextT = A.currentTime + 0.05;
     while (nextT < A.currentTime + 0.12) {
       const bpm = 104 + Math.min(40, n * 1.6), d = 60 / bpm / 4, s = stepN % 16, bar = Math.floor(stepN / 16) % 4, t = nextT, root = 55 * Math.pow(2, BASS[bar] / 12);
       if (!G.paused && !(r && r.over && !r.demo)) {
@@ -51,6 +55,6 @@
   on('deshiela', (d, t) => tone(t, 500, 0.2, 'triangle', 0.08, null, 900));
   on('record', (d, t) => [0, 2, 4, 5, 7].forEach((k, i) => tone(t + 0.12 + i * 0.09, note(k, 523), 0.5, 'triangle', 0.2)));
   on('muere', (d, t) => { tone(t, 320, 1.1, 'sawtooth', 0.3, null, 38, 1500); hiss(t, 0.5, 0.4, 900, null, 'lowpass'); tone(t, 90, 0.7, 'sine', 0.5, null, 30); });
-  S.duerme = v => { if (A) { if (v) A.suspend(); else A.resume(); } };
+  S.duerme = v => { if (A) { if (v) A.suspend(); else if (!espera) A.resume(); } };
   S.click = () => { if (A) tone(A.currentTime, 660, 0.09, 'triangle', 0.12, null, 880); };
 })();

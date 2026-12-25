@@ -97,6 +97,9 @@
   ];
   G.tieneEstela = id => { const e = G.ESTELAS.find(k => k.id === id); return !!e && e.val(G.state) >= e.need; };
   // Marca como ganadas las que ya cumplen y devuelve las nuevas
+  // mientras se arrastra una barra se guarda al terminar, no en cada movimiento
+  let luego = 0; G.guarda = () => { clearTimeout(luego); luego = setTimeout(ya, 400); }; const ya = () => { if (luego) { clearTimeout(luego); luego = 0; G.save(); } };
+  addEventListener('change', ya); addEventListener('pagehide', ya); document.addEventListener('visibilitychange', () => { if (document.hidden) ya(); });
   G.unlock = () => { const S = G.state, n = G.SKINS.filter(k => k.val(S) >= k.need && !S.seen.includes(k.id)); for (const k of n) S.seen.push(k.id); return n; };
 
   // ---- ecos ----

@@ -16,14 +16,16 @@
   // giro de color de todo el fondo (efecto «Cambio de color»)
   let giro = 0; const giraA = ([r, g, b], d) => { if (!d) return [r, g, b]; const a = d * Math.PI / 180, C = Math.cos(a), s = Math.sin(a) * 0.57735, k = (1 - C) / 3, n = v => clamp(Math.round(v), 0, 255); return [n(r * (C + k) + g * (k - s) + b * (k + s)), n(r * (k + s) + g * (C + k) + b * (k - s)), n(r * (k - s) + g * (k + s) + b * (C + k))]; };
   const girados = {}; const tinte = (h, mas) => { const d = Math.round((giro + (mas || 0)) / 12) * 12 % 360; if (!d) return h; const id = h + d; return girados[id] || (girados[id] = '#' + giraA(rgb(h), d).map(v => v.toString(16).padStart(2, '0')).join('')); };
-  const blend = i => { const a = rgb(PAL[prev][i]), b = rgb(PAL[stage % PAL.length][i]); return `rgb(${giraA(a.map((v, j) => lerp(v, b[j], mix)), giro)})`; };
+  const NOCHE = [2, 3, 12], blend = (i, noche) => { const a = rgb(PAL[prev][i]), b = rgb(PAL[stage % PAL.length][i]); const q = giraA(a.map((v, j) => lerp(v, b[j], mix)), giro); return `rgb(${noche ? q.map((v, j) => lerp(v, NOCHE[j], noche)) : q})`; };
   function glow(col) {
     if (glows[col]) return glows[col];
     const g = document.createElement('canvas'); g.width = g.height = 128; const x = g.getContext('2d'), [r, gg, b] = rgb(col), q = x.createRadialGradient(64, 64, 0, 64, 64, 64);
     for (let i = 0; i <= 8; i++) q.addColorStop(i / 8, `rgba(${r},${gg},${b},${Math.pow(1 - i / 8, 2.2)})`);
     x.fillStyle = q; x.fillRect(0, 0, 128, 128); return (glows[col] = g);
   }
-  const nebula = (x, X, Y, r, [R, g, b], a) => { const q = x.createRadialGradient(X, Y, 0, X, Y, r); for (let i = 0; i <= 5; i++) q.addColorStop(i / 5, `rgba(${R},${g},${b},${Math.pow(1 - i / 5, 2.2) * a})`); x.fillStyle = q; x.fillRect(X - r, Y - r, r * 2, r * 2); };
+  // los degradados se hacen una vez por color y se reusan: así el fondo puede cambiar en todos los cuadros
+  const degs = new Map(), deg = (id, f) => { let g = degs.get(id); if (!g) { if (degs.size > 160) degs.clear(); degs.set(id, g = f()); } return g; };
+  const nebula = (x, X, Y, r, [R, g, b], a) => { x.save(); x.translate(X, Y); x.scale(r, r); x.globalAlpha = a; x.fillStyle = deg('n' + R + ',' + g + ',' + b, () => { const q = x.createRadialGradient(0, 0, 0, 0, 0, 1); for (let i = 0; i <= 5; i++) q.addColorStop(i / 5, `rgba(${R},${g},${b},${Math.pow(1 - i / 5, 2.2)})`); return q; }); x.fillRect(-1, -1, 2, 2); x.restore(); };
   const halo = (x, X, Y, r, col, a) => { x.globalAlpha = a; x.drawImage(glow(col), X - r, Y - r, r * 2, r * 2); x.globalAlpha = 1; };
 
   // figuras ya hechas para «Más fluido»: pegar una imagen cuesta mucho menos que trazarla en cada cuadro
@@ -33,7 +35,8 @@
   const rayitos = col => figura('r' + col, 256, (x, m) => { x.translate(m, m); x.fillStyle = col; for (let i = 0; i < 4; i++) { x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(0.16) * 42, -Math.sin(0.16) * 42); x.lineTo(m - 2, 0); x.lineTo(Math.cos(0.16) * 42, Math.sin(0.16) * 42); x.closePath(); x.fill(); x.rotate(Math.PI / 2); } });
 
   // gráficos del celular: «Más fluido» pinta menos puntos y menos adornos, y baja otro poco solo si el aparato no alcanza
-  let ligero = false; const calidad = () => { ligero = !!G.tactil && G.state.graf !== 'bonito'; GX = ligero ? 16 : 32; GY = ligero ? 9 : 18; return !G.tactil ? 2 : ligero ? [1.5, 1.25, 1, 0.8][G.state.grafN] : 1.75; };
+  let nivel = 0; D.nivel = n => { if (n === undefined) return nivel; nivel = Math.max(0, Math.min(2, n)); D.resize(); };
+  let ligero = false; const calidad = () => { ligero = !!G.tactil && G.state.graf !== 'bonito'; GX = ligero ? 16 : 32; GY = ligero ? 9 : 18; return !G.tactil ? [2, 1.5, 1.1][nivel] : ligero ? [1.5, 1.25, 1, 0.8][G.state.grafN] : 1.75; };
   G.on('campo', () => { W = K.W; if (cv) D.resize(); });
 
   D.init = canvas => { cv = canvas; c = cv.getContext('2d', { alpha: false }); D.resize(); addEventListener('resize', D.resize); };
@@ -75,8 +78,9 @@
   const giraLuz = i => lerp(1, medida(tinte(PAL[i][2])), Math.min(1, F.fondo));
   function rayos() {
     if (F.rayos < 0.02) return; for (let i = 0; i < 7; i++) {
-      const X = W * (i + 0.5) / 7, a = Math.sin(tf * (0.45 + i * 0.07) + i * 1.9) * 0.6, L = 1080, dx = Math.sin(a), dy = Math.cos(a), an = 105, col = tinte(PAL[stage % PAL.length][2], i % 2 ? 50 : -20), [r, gg, b] = rgb(col), al = Math.min(0.5, F.rayos * (0.2 + 0.1 * Math.sin(tf * 1.7 + i * 2.3))) * medida(col);
-      const q = c.createLinearGradient(X, -20, X + dx * L, dy * L); q.addColorStop(0, `rgba(${r},${gg},${b},${al})`); q.addColorStop(1, `rgba(${r},${gg},${b},0)`); c.fillStyle = q; c.beginPath(); c.moveTo(X - 12, -20); c.lineTo(X + 12, -20); c.lineTo(X + dx * L + dy * an, dy * L - dx * an); c.lineTo(X + dx * L - dy * an, dy * L + dx * an); c.closePath(); c.fill();
+      const a = Math.sin(tf * (0.45 + i * 0.07) + i * 1.9) * 0.6, col = tinte(PAL[stage % PAL.length][2], i % 2 ? 50 : -20);
+      c.save(); c.translate(W * (i + 0.5) / 7, -20); c.rotate(-a); c.globalAlpha = Math.min(0.5, F.rayos * (0.2 + 0.1 * Math.sin(tf * 1.7 + i * 2.3))) * medida(col); c.fillStyle = deg('r' + col, () => { const [r, g, b] = rgb(col), q = c.createLinearGradient(0, 0, 0, 1100); q.addColorStop(0, `rgba(${r},${g},${b},1)`); q.addColorStop(1, `rgba(${r},${g},${b},0)`); return q; });
+      c.beginPath(); c.moveTo(-12, 0); c.lineTo(12, 0); c.lineTo(105, 1100); c.lineTo(-105, 1100); c.closePath(); c.fill(); c.restore();
     }
   }
   const NAME = { hielo: 'CONGELADOS', doble: '+2', olvido: 'UN ECO MENOS' };
@@ -268,7 +272,7 @@
   const capa = () => { const g = document.createElement('canvas'); return { g, x: g.getContext('2d') }; }, hechos = capa(), nuevo = capa(); let hechosK = '', hechosN = 0, nuevoE = null;
   function puntos(x, e) { const a = e.path, n = a.length / 2; x.fillStyle = COL[e.c]; x.beginPath(); let falta = 0; for (let i = 8; i < n + 7; i += 8) { const u = (i - 8) * 2, v = Math.min(i, n - 1) * 2, dx = a[v] - a[u], dy = a[v + 1] - a[u + 1], l = Math.hypot(dx, dy); while (falta <= l && l > 0) { const X = a[u] + dx * falta / l, Y = a[u + 1] + dy * falta / l; x.moveTo(X + 2.6, Y); x.arc(X, Y, 2.6, 0, TAU); falta += 17; } falta -= l; } x.fill(); }
   function trails(run, n) {
-    const m = S * (ligero ? junta.m : D.dpr), w = Math.max(1, Math.round(W * m)), h = Math.max(1, Math.round(H * m)), limpia = k => { k.x.setTransform(1, 0, 0, 1, 0, 0); k.x.clearRect(0, 0, w, h); k.x.setTransform(w / W, 0, 0, h / H, 0, 0); };
+    const m = S * D.dpr, w = Math.max(1, Math.round(W * m)), h = Math.max(1, Math.round(H * m)), limpia = k => { k.x.setTransform(1, 0, 0, 1, 0, 0); k.x.clearRect(0, 0, w, h); k.x.setTransform(w / W, 0, 0, h / H, 0, 0); };
     const viejos = [], bebe = []; for (const e of run.echoes) (e.age >= K.BIRTH ? viejos : bebe).push(e);
     const base = w + 'x' + h + ME + (run.nace || (run.nace = ++serie)); let k = base; for (const e of viejos) k += '|' + e.id + ';';
     if (k !== hechosK) {
@@ -284,7 +288,7 @@
   const avance = new Map(); let clave = '';
   function puntea(x, e, st, hasta) { const a = e.path, n = a.length / 2; x.fillStyle = COL[e.c]; for (; st.i < n + 7 && st.i < hasta; st.i += 8) { const u = (st.i - 8) * 2, v = Math.min(st.i, n - 1) * 2, dx = a[v] - a[u], dy = a[v + 1] - a[u + 1], l = Math.hypot(dx, dy); while (st.falta <= l && l > 0) { x.fillRect(a[u] + dx * st.falta / l - 2.4, a[u + 1] + dy * st.falta / l - 2.4, 4.8, 4.8); st.falta += 17; } st.falta -= l; } }
   function caminos(run, n) {
-    const m = S * junta.m, w = Math.max(1, Math.round(W * m)), h = Math.max(1, Math.round(H * m)), k = w + 'x' + h + ME + (run.nace || (run.nace = ++serie)), x = hechos.x; hechosK = nuevoE = null;
+    const m = S, w = Math.max(1, Math.round(W * m)), h = Math.max(1, Math.round(H * m)), k = w + 'x' + h + ME + (run.nace || (run.nace = ++serie)), x = hechos.x; hechosK = nuevoE = null;
     let limpio = k !== clave; if (!limpio) for (const id of avance.keys()) if (!run.echoes.some(e => e.id === id)) { limpio = true; break; }
     if (limpio) { clave = k; avance.clear(); if (hechos.g.width !== w || hechos.g.height !== h) { hechos.g.width = w; hechos.g.height = h; } x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h); x.setTransform(w / W, 0, 0, h / H, 0, 0); }
     for (const e of run.echoes) { let st = avance.get(e.id); if (!st) avance.set(e.id, st = { i: 8, falta: 0 }); const t = e.path.length / 2 + 8; if (st.i < t) puntea(x, e, st, e.age >= K.BIRTH ? t : Math.min(t, 8 + t * e.age / K.BIRTH * 1.2)); }
@@ -305,8 +309,8 @@
     const n = 48, w = W / n, b = G.Oido.barras, U = G.fx(), e = U.ef.barras, fuerza = gana(e.cant), luz = medida(tinte(PAL[stage % PAL.length][2])); if (!e.on || G.state.luces === false) return; c.fillStyle = tinte(PAL[stage % PAL.length][2]);
     for (let i = 0; i < n; i++) { const v = U.oye.min + (U.oye.max - U.oye.min) * b[i < n / 2 ? n - 1 - i * 2 : (i - n / 2) * 2]; if (v < 0.02) continue; const y = v * 250 * Math.min(1.6, fuerza); c.globalAlpha = Math.min(0.42, (0.05 + v * 0.2) * Math.min(1.7, fuerza)) * luz * (calm < 1 ? 0.5 : 1); c.fillRect(i * w + 3, H - y, w - 6, y); c.fillRect(i * w + 3, 0, w - 6, y * 0.45); } c.globalAlpha = 1;
   }
-  let cuadro = 0; function backdrop(run, beat, px, py) {
-    const real = c; if (!ligero || low.hecho !== W || ++cuadro % 3 === 0) { low.hecho = W; c = lx; c.setTransform(200 / W, 0, 0, 113 / H, 0, 0); c.globalCompositeOperation = 'source-over';
+  function backdrop(run, beat, px, py) {
+    const real = c; { c = lx; c.setTransform(200 / W, 0, 0, 113 / H, 0, 0); c.globalCompositeOperation = 'source-over';
     const g = c.createRadialGradient(W / 2, H / 2, 60, W / 2, H / 2, 960); g.addColorStop(0, blend(1)); g.addColorStop(1, blend(0)); c.fillStyle = g; c.fillRect(-40, -40, W + 80, H + 80);
     c.globalCompositeOperation = 'lighter';
     NEB.forEach((n, i) => { const x = n[0] * W + Math.sin(time * 0.11 + i * 2) * 90 - px * 34, y = n[1] * H + Math.cos(time * 0.09 + i) * 60 - py * 26, f = F.fondo * (i % 2 ? 0.8 : 1), a = Math.min(0.8, n[3] * (0.5 + f * 0.95 * calm)), R = n[2] * (1 + f * 0.2 * calm); if (mix < 1) nebula(c, x, y, R, giraA(rgb(PAL[prev][2]), giro), a * (1 - mix) * giraLuz(prev)); nebula(c, x, y, R, giraA(rgb(PAL[stage % PAL.length][2]), giro), a * mix * giraLuz(stage % PAL.length)); });
@@ -331,13 +335,6 @@
     c.strokeStyle = blend(2); c.globalAlpha = 0.12 + F.malla * 0.17 * calm; c.lineWidth = 1.5 + Math.min(1.2, F.malla) * calm; c.stroke(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
 
-  // «Más fluido»: fondo, malla y caminos van juntos en una sola imagen que se rehace un cuadro sí y uno no
-  const junta = capa(); junta.m = 1; let baseN = 0, baseDe = null;
-  function fondoJunto(run, beat, px, py, n, camino) {
-    const w = Math.max(1, Math.round(W * S * junta.m)), h = Math.max(1, Math.round(H * S * junta.m)), otro = junta.g.width !== w || junta.g.height !== h || baseDe !== run; if (junta.g.width !== w || junta.g.height !== h) { junta.g.width = w; junta.g.height = h; }
-    if (otro || ++baseN % 2 === 0) { baseDe = run; const real = c; c = junta.x; c.setTransform(w / W, 0, 0, h / H, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; backdrop(run, beat, px, py); if (camino) caminos(run, n); c = real; }
-    c.drawImage(junta.g, 0, 0, W, H);
-  }
   const q = {}, pts = []; let listo = '', calmaN = 0;
   // «Más fluido»: todo lo que va a aparecer se deja listo al empezar, una cosa por cuadro, para que nada se prepare en pleno golpe
   const lista = []; const numero = (n, st) => letra(String(n), 520, PAL[st % PAL.length][2], 0, ligero ? 0.28 : 0.5).g, aviso = (t, z, k) => letra(t, z, k, 9, Math.min(2.5, Math.max(1, S * D.dpr * 1.15))).g;
@@ -356,11 +353,11 @@
     const sh = trauma * trauma * 30 * calm, sx = Math.sin(time * 71) * sh, sy = Math.cos(time * 83) * sh;
     const cam = (X, m) => { X.setTransform(m, 0, 0, m, 0, 0); X.translate(ox + W * S / 2 + sx, oy + H * S / 2 + sy); X.scale(S * zoom, S * zoom); X.translate(-cx, -cy); };
     const px = (x - W / 2) / W, py = (y - H / 2) / H;
-    c.setTransform(D.dpr, 0, 0, D.dpr, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; if (lista.length) c.drawImage(lista.shift()(), 0, 0, 4, 4); c.fillStyle = blend(0); c.fillRect(0, 0, vw, vh); c.fillStyle = 'rgba(2,3,12,.55)'; c.fillRect(0, 0, vw, vh);
+    c.setTransform(D.dpr, 0, 0, D.dpr, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; if (lista.length) c.drawImage(lista.shift()(), 0, 0, 4, 4); c.fillStyle = blend(0, 0.55); c.fillRect(0, 0, vw, vh);
     cam(c, D.dpr); c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip();
     const frozen = run.freeze > 0, n = run.echoes.length;
     for (const e of run.echoes) { const tt = e.age >= K.BIRTH && !frozen && !run.over ? e.t + k * K.DT : e.t; e.dt = tt; G.echoAt(e, tt, q); e.dx = q.x; e.dy = q.y; G.echoAt(e, tt + 0.02, q); e.vx = (q.x - e.dx) / 0.02; e.vy = (q.y - e.dy) / 0.02; }
-    const show = run.mode !== 'memoria' || run.over, camino = show && (!run.over || demo); if (ligero) fondoJunto(run, beat, px, py, n, camino); else backdrop(run, beat, px, py);
+    const show = run.mode !== 'memoria' || run.over, camino = show && (!run.over || demo); backdrop(run, beat, px, py); if (ligero && camino) caminos(run, n);
     if (!demo) { c.save(); c.translate(W / 2 - px * 24, H / 2 + 24 - py * 18); const z = 1 + kick * 0.09 + F.fondo * 0.035 * calm; c.scale(z, z); c.globalAlpha = 0.08 + kick * 0.16 + F.fondo * 0.07; const L = letra(String(run.score), 520, PAL[stage % PAL.length][2], 0, ligero ? 0.28 : 0.5); c.drawImage(L.g, -L.w / 2, -L.h / 2, L.w, L.h); c.restore(); c.globalAlpha = 1; if (ligero && !run.over) { const sig = run.score + 1 + '|' + stage; if (sig !== listo && ++calmaN > 25) { listo = sig; calmaN = 0; const k = Math.floor((run.taken + 1) / 6); lista.push(() => numero(run.score + 1, k), () => numero(run.score + 2, k)); } } }
     // caminos: puntos en reposo y, delante de cada eco, el tramo que viene
     c.lineCap = 'round'; c.lineJoin = 'round'; if (camino && !ligero) trails(run, n);

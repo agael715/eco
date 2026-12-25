@@ -21,7 +21,7 @@
   $('oye').innerHTML = Object.entries(OIR).map(([k, t]) => `<label for="y-${k}">${t[0]}</label><div><input id="y-${k}" type="range" min="0" max="100"><p><span>${t[1]}</span><span>${t[2]}</span></p></div>`).join('');
   function musica() { if (TAC) return M.ajustes('luces'); if (G.sceneName !== 'musica') vuelve = G.sceneName; avisado = false; show('musica'); ajustes(); }
   // al mover algo, el estilo pasa a ser «El mío» con lo que se veía en ese momento
-  function edita(f) { const X = G.state.fx; if (X.estilo !== 'mio') { if (X.mio) X.antes = X.mio; X.mio = G.copiaFx(G.fx()); X.estilo = 'mio'; } f(X.mio); luces(); G.save(); ajustes(); }
+  function edita(f) { const X = G.state.fx; if (X.estilo !== 'mio') { if (X.mio) X.antes = X.mio; X.mio = G.copiaFx(G.fx()); X.estilo = 'mio'; } f(X.mio); luces(); G.guarda(); ajustes(); }
   function estilo(k) { const X = G.state.fx; if (k === 'mio' && !X.mio) X.mio = G.copiaFx(G.fx()); X.estilo = k; avisado = false; luces(); G.save(); ajustes(); }
   function ajustes() {
     const X = G.state.fx, U = G.fx(); document.querySelectorAll('.est').forEach(b => b.setAttribute('aria-pressed', b.dataset.e === X.estilo));
@@ -68,29 +68,35 @@
   // color del personaje: diez listos o cualquiera con la barra
   const COLORES = [['#5fe0ff', 'Celeste'], ['#5f8dff', 'Azul'], ['#b07bff', 'Morado'], ['#ff6bd6', 'Magenta'], ['#ff5f8f', 'Rosa'], ['#ff5a4d', 'Rojo'], ['#ff9a3c', 'Naranja'], ['#f2d14b', 'Amarillo'], ['#59e08a', 'Verde'], ['#eef1ff', 'Blanco']];
   const deTono = h => { const f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (0.67 - 0.33 * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); };
-  function color(c, barra) { G.state.color = c; D.color(c); G.save(); document.querySelectorAll('.col').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === c)); const h = D.tono(c); if (!barra && h != null) $('v-col').value = h; $('v-col').style.setProperty('--c', c); if (G.sceneName === 'titulo' || TAC) document.querySelectorAll('.skin').forEach(b => { b.dibujada = false; }); if (TAC && G.sceneName === 'personaje') { skinsAnim(0); estelasAnim(0); } }
+  function color(c, barra) { G.state.color = c; D.color(c); if (barra) G.guarda(); else G.save(); document.querySelectorAll('.col').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === c)); const h = D.tono(c); if (!barra && h != null) $('v-col').value = h; $('v-col').style.setProperty('--c', c); if (G.sceneName === 'titulo' || TAC) document.querySelectorAll('.skin').forEach(b => { b.dibujada = false; }); }
   function title() { G.paused = false; D.clear(); G.start('clasico', true); show('titulo'); paint(); }
+  // celular: las casillas se arman una sola vez; después solo cambia cuál está puesta o se ganó
+  let conSkin = ''; function reusa(id, tiene, cual) {
+    const L = $(id).children; if (!L.length) return false; const otra = id === 'estelas' && conSkin !== G.state.skin; if (otra) conSkin = G.state.skin;
+    for (const b of L) { const v = b.dataset.s || b.dataset.r, no = !tiene(b), on = v === cual; if (no !== b.classList.contains('no') || on !== b.classList.contains('on') || otra) b.dibujada = false; b.classList.toggle('no', no); b.classList.toggle('on', on); const n = b.getAttribute('aria-label').split(',')[0]; if (!no) b.setAttribute('aria-label', n); } return true;
+  }
   function paint() {
     const S = G.state;
     $('modos').innerHTML = Object.entries(MODES).map(([k, m]) => `<button class="modo ${S.mode === k ? 'on' : ''}" data-m="${k}"><b>${m[0]}</b><span>${m[1]}</span><i>${TAC ? '' : k === 'diario' ? 'Hoy: ' : 'Récord: '}${G.bestOf(k)}</i></button>`).join('');
-    $('skins').innerHTML = G.SKINS.map(k => { const ok = S.seen.includes(k.id); return `<button class="skin ${S.skin === k.id ? 'on' : ''} ${ok ? '' : 'no'}" data-s="${k.id}" aria-label="${k.name}${ok ? '' : ', bloqueado: ' + k.how}"><canvas width="96" height="96"></canvas></button>`; }).join('');
-    $('t-tab').style.display = S.mode === 'diario' || TAC ? '' : 'none'; pintaEstelas(); skinsAnim(0);
+    if (!TAC || !reusa('skins', b => S.seen.includes(b.dataset.s), S.skin)) $('skins').innerHTML = G.SKINS.map(k => { const ok = S.seen.includes(k.id); return `<button class="skin ${S.skin === k.id ? 'on' : ''} ${ok ? '' : 'no'}" data-s="${k.id}" aria-label="${k.name}${ok ? '' : ', bloqueado: ' + k.how}"><canvas width="96" height="96"></canvas></button>`; }).join('');
+    $('t-tab').style.display = S.mode === 'diario' || TAC ? '' : 'none'; pintaEstelas(); if (!TAC) skinsAnim(0);
     pintaNube(); $('ver').textContent = 'versión ' + G.VERSION_NAME; $('v-mus').value = S.music * 100; $('v-sfx').value = S.sfx * 100;
   }
   // estelas: mismas casillas que las skins, en su propia pestaña
   let pest = 'skins'; const estText = k => (G.tieneEstela(k.id) ? (G.state.estela === k.id ? 'Tu estela: ' : '') + k.name : `${k.name}: ${k.how} (llevas ${k.val(G.state)})`);
   function pintaEstelas() {
-    $('estelas').innerHTML = G.ESTELAS.map(k => { const ok = G.tieneEstela(k.id); return `<button class="skin est-c ${G.state.estela === k.id ? 'on' : ''} ${ok ? '' : 'no'}" data-r="${k.id}" aria-label="${k.name}${ok ? '' : ', bloqueada: ' + k.how}"><canvas width="150" height="96"></canvas></button>`; }).join('');
-    $('skins').hidden = pest !== 'skins'; $('estelas').hidden = pest !== 'estelas'; if (TAC) { $('colores').hidden = pest !== 'color'; if (pest === 'estelas') estelasAnim(0); } document.querySelectorAll('.pes').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === pest)); texto();
+    if (!TAC || !reusa('estelas', b => G.tieneEstela(b.dataset.r), G.state.estela)) $('estelas').innerHTML = G.ESTELAS.map(k => { const ok = G.tieneEstela(k.id); return `<button class="skin est-c ${G.state.estela === k.id ? 'on' : ''} ${ok ? '' : 'no'}" data-r="${k.id}" aria-label="${k.name}${ok ? '' : ', bloqueada: ' + k.how}"><canvas width="150" height="96"></canvas></button>`; }).join('');
+    $('skins').hidden = pest !== 'skins'; $('estelas').hidden = pest !== 'estelas'; if (TAC) { $('colores').hidden = pest !== 'color'; } document.querySelectorAll('.pes').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === pest)); texto();
   }
   function texto() { if (TAC) return M.ficha(); const S = G.state; $('skin-t').textContent = pest === 'skins' ? skinText(G.SKINS.find(k => k.id === S.skin)) + ` · ${S.seen.length} de ${G.SKINS.length}` : estText(G.ESTELAS.find(k => k.id === S.estela)) + ` · ${G.ESTELAS.filter(k => G.tieneEstela(k.id)).length} de ${G.ESTELAS.length}`; }
-  function estelasAnim(dt) { skT += dt; document.querySelectorAll('.est-c').forEach(b => { if ((TAC || b.classList.contains('no')) && b.dibujada) return; b.dibujada = true; const x = b.querySelector('canvas').getContext('2d'), v = 190, p = []; for (let i = 0; i < 28; i++) p.push(112 - i * 4, 48 + Math.sin(skT * 3 - i * 0.16) * 15); x.clearRect(0, 0, 150, 96); D.estela(x, b.dataset.r, p, 28, 15, true, skT, skT * v); D.player(112, p[1], 16, G.state.skin, skT, v, Math.cos(skT * 3) * 60, x, {}); }); }
+  let tanda = 0; const casillas = dt => { tanda = 4; if (pest === 'skins') skinsAnim(dt); else if (pest === 'estelas') estelasAnim(dt); }; // celular: cuatro por cuadro, para que abrir Personaje no se congele
+  function estelasAnim(dt) { skT += dt; document.querySelectorAll('.est-c').forEach(b => { if ((TAC || b.classList.contains('no')) && b.dibujada || TAC && tanda-- <= 0) return; b.dibujada = true; const x = b.querySelector('canvas').getContext('2d'), v = 190, p = []; for (let i = 0; i < 28; i++) p.push(112 - i * 4, 48 + Math.sin(skT * 3 - i * 0.16) * 15); x.clearRect(0, 0, 150, 96); D.estela(x, b.dataset.r, p, 28, 15, true, skT, skT * v); D.player(112, p[1], 16, G.state.skin, skT, v, Math.cos(skT * 3) * 60, x, {}); }); }
   const skinText = k => G.state.seen.includes(k.id) ? (G.state.skin === k.id ? 'Tu skin: ' : '') + k.name : `${k.name}: ${k.how} (llevas ${k.val(G.state)})`;
   function play() { G.jugado = true; cuenta = null; G.Sound.unlock(); G.paused = false; acc = 0; overT = 0; slow = 0; mouse = null; G.start(G.state.mode); show(''); hud(true); hint = G.state.games <= 3 ? 'Ve por la luz. Nunca te detienes' : ''; $('pista').textContent = hint; }
   function pause(v) { if (!G.run || G.run.demo || G.run.over) return; if (TAC) M.sube(); G.paused = v; show(v ? 'pausa' : ''); if (v) for (const k in keys) keys[k] = false; }
 
   // figuras del menú, vivas
-  let skT = 0; function skinsAnim(dt) { skT += dt; document.querySelectorAll('#skins .skin').forEach((b, i) => { if ((TAC || b.classList.contains('no')) && b.dibujada) return; b.dibujada = true; const x = b.querySelector('canvas').getContext('2d'), a = skT * 1.6 + i, on = b.classList.contains('on') ? 1 : 0.5; x.clearRect(0, 0, 96, 96); D.player(48, 56 + Math.sin(a * 2) * 3 * on, b.dataset.s === 'bala' ? 18 : 23, b.dataset.s, skT + i, Math.cos(a) * 190 * on, Math.sin(a) * 90 * on, x, { blink: (skT + i * 0.7) % 3 < 0.1 }); }); }
+  let skT = 0; function skinsAnim(dt) { skT += dt; document.querySelectorAll('#skins .skin').forEach((b, i) => { if ((TAC || b.classList.contains('no')) && b.dibujada || TAC && tanda-- <= 0) return; b.dibujada = true; const x = b.querySelector('canvas').getContext('2d'), a = skT * 1.6 + i, on = b.classList.contains('on') ? 1 : 0.5; x.clearRect(0, 0, 96, 96); D.player(48, 56 + Math.sin(a * 2) * 3 * on, b.dataset.s === 'bala' ? 18 : 23, b.dataset.s, skT + i, Math.cos(a) * 190 * on, Math.sin(a) * 90 * on, x, { blink: (skT + i * 0.7) % 3 < 0.1 }); }); }
   let cuenta = null; // el puntaje final sube contando
   let hs = ''; function hud(force) {
     const r = G.run; if (!r || r.demo) return; const b = Math.max(r.best0, r.score), h = r.score + '|' + b + '|' + r.echoes.length; if (h === hs && !force) return; hs = h;
@@ -157,12 +163,12 @@
     else if (b.dataset.a === 'tabla') tabla(); else if (b.dataset.a === 'cierra') cierraTabla(); else if (b.dataset.a === 'reto') { G.state.mode = 'diario'; G.save(); play(); }
     else if (b.dataset.a === 'apodo') { cambia = true; pintaTabla(); $('tb-n').focus(); $('tb-n').select(); }
   });
-  for (const [id, k] of [['v-mus', 'music'], ['v-sfx', 'sfx']]) $(id).addEventListener('input', e => { G.state[k] = e.target.value / 100; G.Sound.volume(); G.save(); });
+  for (const [id, k] of [['v-mus', 'music'], ['v-sfx', 'sfx']]) $(id).addEventListener('input', e => { G.state[k] = e.target.value / 100; G.Sound.volume(); G.guarda(); });
 
   $('muestras').innerHTML = COLORES.map(([c, n]) => `<button class="col" data-c="${c}" style="background:${c}" title="${n}" aria-label="${n}"></button>`).join(''); $('v-col').addEventListener('input', e => color(deTono(+e.target.value), true));
 
   G.on('toma', () => { if (G.run.demo) return; hud(); if (G.state.games <= 3) { hint = G.run.taken === 1 ? 'Nació tu eco: repite tu camino. ¡No lo toques!' : G.run.taken === 2 ? 'Cada luz suma un eco. Caminos cortos, ecos fáciles' : ''; $('pista').textContent = hint; } });
-  G.on('nace', d => { if (d.silent && !G.run.demo) hud(); }); G.on('casi', () => { if (!G.run.demo && !(TAC && G.state.graf === 'fluido')) slow = 0.13; });
+  G.on('nace', d => { if (d.silent && !G.run.demo) hud(); }); G.on('casi', () => { if (!G.run.demo && !(TAC && G.state.graf === 'fluido')) slow = 0.16; });
   G.on('muere', () => { overT = 0; if (!G.run.demo) document.body.classList.add('choque'); });
   G.on('empieza', () => document.body.classList.remove('choque'));
 
@@ -173,17 +179,22 @@
       acc = Math.min(acc + dt, 0.1); while (acc >= K.DT && !r.over) { if (botN++ % 5 === 0) botDir = G.bot(r, 1); G.step(r, botDir); acc -= K.DT; }
       k = acc / K.DT; if (r.over || r.score >= 14) { demoT += dt; if (demoT > 1.6) { demoT = 0; D.clear(); G.start('clasico', true); } }
     } else if (!r.over && !G.paused) {
-      slow = Math.max(0, slow - dt); acc = Math.min(acc + dt * (slow > 0 ? 0.45 : 1), 0.1); const d = dir(); while (acc >= K.DT && !r.over) { G.step(r, d); acc -= K.DT; } k = acc / K.DT;
+      slow = Math.max(0, slow - dt); acc = Math.min(acc + dt * (1 - 0.6 * Math.sin(Math.PI * Math.min(1, slow / 0.16))), 0.1); const d = dir(); while (acc >= K.DT && !r.over) { G.step(r, d); acc -= K.DT; } k = acc / K.DT;
     } else if (r.over && G.sceneName === 'juego') { overT += dt; if (overT > 1.45) results(); }
-    G.Oido.mide(dt); D.musica(dt); if (G.sceneName === 'musica') { for (const k in med) med[k].style.transform = `scaleX(${G.Oido.c[k].toFixed(3)})`; if ((bandaT += dt) > 0.6) { bandaT = 0; estado(); } } if (TAC) M.anima(dt); else if (G.sceneName === 'titulo') { if (pest === 'skins') skinsAnim(dt); else estelasAnim(dt); } if (G.sceneName === 'tabla' && (tablaT += dt) > 20) { tablaT = 0; G.Tabla.manda(); } if (enNube() && (tablaT += dt) > 0.5) { tablaT = 0; pintaNube(); } if (cuenta) cuenta(dt);
-    D.frame(r, G.paused ? 0 : !TAC && r.over && !r.demo && overT < 0.6 ? dt * 0.3 : dt, Math.min(1, k));
+    G.Oido.mide(dt); D.musica(dt); if (G.sceneName === 'musica') { for (const k in med) med[k].style.transform = `scaleX(${G.Oido.c[k].toFixed(3)})`; if ((bandaT += dt) > 0.6) { bandaT = 0; estado(); } } if (TAC) { M.anima(dt); if (G.sceneName === 'personaje') casillas(dt); } else if (G.sceneName === 'titulo') { if (pest === 'skins') skinsAnim(dt); else estelasAnim(dt); } if (G.sceneName === 'tabla' && (tablaT += dt) > 20) { tablaT = 0; G.Tabla.manda(); } if (enNube() && (tablaT += dt) > 0.5) { tablaT = 0; pintaNube(); } if (cuenta) cuenta(dt);
+    D.frame(r, G.paused ? 0 : !TAC && r.over && !r.demo && overT < 0.6 ? dt * (0.35 + 0.65 * (overT / 0.6) ** 2) : dt, Math.min(1, k));
   };
-  // celular: al jugar va a la velocidad de la pantalla si el aparato alcanza, o a 60; en los menús a 30 para que no se caliente.
+  // celular: al jugar va a la velocidad de la pantalla si el aparato alcanza, o a 60; los menús van a 60 mientras los usas y a 30 si nadie toca, para que no se caliente.
   // Los resultados siguen a la velocidad del juego un momento, para que no se sienta un bajón al perder.
-  let vivo = 0;
-  function loop(t) { requestAnimationFrame(loop); if (TAC) { M.pantalla(t); if (G.sceneName === 'juego') vivo = t + 1600; if (t - last < (t < vivo ? M.tope() : 30)) return; M.ritmo(t - last); } const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t; if (!G.hold) G.tick(dt); }
+  let vivo = 0, toque = 0; for (const n of ['pointerdown', 'pointermove', 'input', 'keydown']) addEventListener(n, () => { toque = performance.now(); }, { passive: true });
+  // computadora: si no llega a 48 cuadros por segundo pinta con menos puntos; si eso no ayuda, lo deja como estaba
+  let suma = 0, cu = 0, antes = 0, fijo = false; function ritmoPC(ms) {
+    if (fijo || G.sceneName !== 'juego' || G.run.over || ms > 200) { suma = cu = 0; return; } suma += ms; if (++cu < 120) return; const m = suma / cu, n = D.nivel(); suma = cu = 0;
+    if (antes && m > antes * 0.92) { fijo = true; D.nivel(n - 1); return; } antes = 0; if (m > 21) { if (n > 1) fijo = true; else { antes = m; D.nivel(n + 1); } }
+  }
+  function loop(t) { requestAnimationFrame(loop); if (TAC) { M.pantalla(t); if (G.sceneName === 'juego') vivo = t + 1600; if (t - last < (t < vivo ? M.tope() : G.sceneName !== 'pausa' && t - toque < 12000 ? 10 : 30)) return; M.ritmo(t - last); } else ritmoPC(t - last); const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t; if (!G.hold) G.tick(dt); }
 
   G.load(); if (TAC) M.monta({ show, paint, ajustes, edita, nube, pest: () => pest, modo: k => MODES[k][1] }); if (G.unlock().length) G.save(); D.init(cv); color(G.state.color);
   if (!TAC) $('skins').addEventListener('pointerover', e => { const b = e.target.closest('.skin'); if (b) $('skin-t').textContent = skinText(G.SKINS.find(k => k.id === b.dataset.s)); });
-  $('skins').addEventListener('pointerleave', texto); if (!TAC) $('estelas').addEventListener('pointerover', e => { const b = e.target.closest('.skin'); if (b) $('skin-t').textContent = estText(G.ESTELAS.find(k => k.id === b.dataset.r)); }); $('estelas').addEventListener('pointerleave', texto); title(); luces(); N.une(); for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { if (G.state.luces !== false && G.Oido.estado === 'oye') G.Oido.enciende(); }); requestAnimationFrame(loop);
+  $('skins').addEventListener('pointerleave', texto); if (!TAC) $('estelas').addEventListener('pointerover', e => { const b = e.target.closest('.skin'); if (b) $('skin-t').textContent = estText(G.ESTELAS.find(k => k.id === b.dataset.r)); }); $('estelas').addEventListener('pointerleave', texto); title(); luces(); N.une(); setTimeout(G.Sound.prepara, 700); for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { if (G.state.luces !== false && G.Oido.estado === 'oye') G.Oido.enciende(); }); requestAnimationFrame(loop);
 })();
