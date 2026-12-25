@@ -1,28 +1,28 @@
 {
-  "version": 10,
+  "version": 11,
   "shell": 1,
-  "commit": "1c7450fc1db06e074429cc479a8016392537d915",
-  "notes": "Eco 1.9.2: arreglado «Más bonito», luces que reaccionan mejor y juego más ligero",
+  "commit": "e0bc96092e439aa2cf8b21570c867dbfb3109391",
+  "notes": "Eco 1.9.3: juego más ligero y sin partes repetidas",
   "files": {
     "css/estilo.css": {
-      "size": 15809,
-      "sha256": "0bbb1d7e4d0ee00d564bd2a87fe446dfb1c9a487a3af4dc9622d8221f8b74b33"
+      "size": 15792,
+      "sha256": "869beca2b6adda52396a4903eb9d898415d736168202c0bdaa6127bd36f4c5da"
     },
     "css/movil.css": {
-      "size": 11491,
-      "sha256": "a1bd2fa7f3283737205cd897cd98c76278d04e4a86bfb65c668df0a6ac968b12"
+      "size": 11430,
+      "sha256": "3554b3c509a2ddd003b14572e5a787cb9eee0cde4c660914628c48889d94bd1b"
     },
     "index.html": {
-      "size": 5248,
-      "sha256": "66f6e4e6fe451a051e49b955e2fa05f59e4c2d3f1438576b897b83ba4aac1e1a"
+      "size": 5238,
+      "sha256": "b0674e2bb76ef13a9d39c10620e168334c16df7cd7c2ec0762b8abb335f22a86"
     },
     "js/dibujo.js": {
-      "size": 72334,
-      "sha256": "4d940d0284d53f97786f1556b5d760e714d7210a814608df6d2b12fe4f7aa2f4"
+      "size": 70167,
+      "sha256": "7143c918952200a11fc023240072ed0f569908a9c32f1efe938e50a583a2dd29"
     },
     "js/juego.js": {
-      "size": 18352,
-      "sha256": "6cb6c4c8bdff9ceac05d8fc4cc4bdd9289cfa16fb63722ae732493113c3437d4"
+      "size": 18326,
+      "sha256": "e898428d0e9bf3553fd3400dc1135e0893aae3ddac70335219b505c3532722d4"
     },
     "js/movil.js": {
       "size": 16737,
@@ -33,8 +33,8 @@
       "sha256": "b6a6d765f1d85748eb30ca4903f37506b0c7d7984784ce6b6b4ab5a19e12c9fe"
     },
     "js/oido.js": {
-      "size": 9975,
-      "sha256": "fca928c1b3b2c3f23e902adfd50bfaabade262db3d5e26fb806776261bde5beb"
+      "size": 9952,
+      "sha256": "abf4db7e206c2df8a5ce71fdf377d498e6d4ecd173a547118654e3941c41c466"
     },
     "js/sonido.js": {
       "size": 6736,
@@ -45,12 +45,12 @@
       "sha256": "12888c33efd5609df144d40ac97e2b7607440bf524af0f59cf8f9afe89853959"
     },
     "js/ui.js": {
-      "size": 30565,
-      "sha256": "61624bff3a9ad4fc176d91e1cdce57f611782d9c8b59553c0975ce2c7a297074"
+      "size": 30891,
+      "sha256": "687c8aabc8f860bf6cdadb2a6304050bb4377f4328b1ec4daebb36d8b9c1818e"
     },
     "js/version.js": {
       "size": 156,
-      "sha256": "546e80ffa9597b2ff024a77e99265768b840648a4c9959a1b86fe65a527cc415"
+      "sha256": "1837546d14ee9a67ae7c6543b42d73010f1bcca7a6188c360b0605d0286d9b67"
     }
   }
 }
