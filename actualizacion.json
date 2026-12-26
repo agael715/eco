@@ -1,8 +1,8 @@
 {
-  "version": 11,
+  "version": 12,
   "shell": 1,
-  "commit": "e0bc96092e439aa2cf8b21570c867dbfb3109391",
-  "notes": "Eco 1.9.3: juego más ligero y sin partes repetidas",
+  "commit": "7aa20141204463d5ff2cb039699480f919c63645",
+  "notes": "Eco 1.9.4: sin malla de fondo y «Más bonito» más fluido",
   "files": {
     "css/estilo.css": {
       "size": 15792,
@@ -17,16 +17,16 @@
       "sha256": "b0674e2bb76ef13a9d39c10620e168334c16df7cd7c2ec0762b8abb335f22a86"
     },
     "js/dibujo.js": {
-      "size": 70167,
-      "sha256": "7143c918952200a11fc023240072ed0f569908a9c32f1efe938e50a583a2dd29"
+      "size": 67962,
+      "sha256": "64a8c2d79d7a5fef8e3903e6d997ce8f10a82dd66da4c311d04c76d9fc70999f"
     },
     "js/juego.js": {
-      "size": 18326,
-      "sha256": "e898428d0e9bf3553fd3400dc1135e0893aae3ddac70335219b505c3532722d4"
+      "size": 18241,
+      "sha256": "df24a89e8131fa4d59bc7820f1963d69e07ec80b9228702efa3253d5171a3d7f"
     },
     "js/movil.js": {
-      "size": 16737,
-      "sha256": "2675943a915ef0f9bec5ed3addf02e0c80757524a4a14ae636424782541f73c6"
+      "size": 16987,
+      "sha256": "9fb2047b00bbb9a184a193077bf58a21ebbcdea584e5fccab3b2d8dc2e939079"
     },
     "js/nube.js": {
       "size": 6825,
@@ -45,12 +45,12 @@
       "sha256": "12888c33efd5609df144d40ac97e2b7607440bf524af0f59cf8f9afe89853959"
     },
     "js/ui.js": {
-      "size": 30891,
-      "sha256": "687c8aabc8f860bf6cdadb2a6304050bb4377f4328b1ec4daebb36d8b9c1818e"
+      "size": 30833,
+      "sha256": "21aff37aa9d8c0ea58916cb1d74b93b053dc625d8ccdd29d9b3ba341f3b7f74f"
     },
     "js/version.js": {
       "size": 156,
-      "sha256": "1837546d14ee9a67ae7c6543b42d73010f1bcca7a6188c360b0605d0286d9b67"
+      "sha256": "c2b701a5cc861d534abdb0ffd7a68905d2b249232b3614e09a4a3421128871be"
     }
   }
 }
