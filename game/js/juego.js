@@ -14,15 +14,15 @@
 
   // ---- efectos que siguen la música ----
   // Cada efecto: [encendido, cantidad 0 a 1, a qué responde]. Los estilos son combinaciones listas; «mio» es la del jugador.
-  const FX = G.FX = ['fondo', 'color', 'barras', 'rayos', 'malla', 'chispas', 'marco', 'brillo', 'yo', 'ecos', 'zoom', 'destello'], CANAL = G.CANALES = ['bombo', 'bajo', 'voz', 'plat', 'todo'], OYE = ['sens', 'sube', 'dura', 'min', 'max'];
+  const FX = G.FX = ['fondo', 'color', 'barras', 'rayos', 'chispas', 'marco', 'brillo', 'yo', 'ecos', 'zoom', 'destello'], CANAL = G.CANALES = ['bombo', 'bajo', 'voz', 'plat', 'todo'], OYE = ['sens', 'sube', 'dura', 'min', 'max'];
   const arma = (oye, ef) => { const r = { oye: {}, ef: {} }; OYE.forEach((k, i) => { r.oye[k] = oye[i]; }); for (const k of FX) { const e = ef[k] || [0, 0.5, k === 'color' ? 'todo' : 'bombo']; r.ef[k] = { on: !!e[0], cant: e[1], src: e[2] }; } return r; };
   G.ESTILOS = {
     apagado: arma([0.6, 0.8, 0.3, 0, 1], {}),
     fondo: arma([0.6, 0.12, 0.9, 0, 1], { fondo: [1, 0.8, 'todo'], color: [1, 0.35, 'todo'] }),
     suave: arma([0.6, 0.4, 0.6, 0, 1], { fondo: [1, 0.5, 'todo'], barras: [1, 0.45, 'todo'], brillo: [1, 0.4, 'bajo'], marco: [1, 0.3, 'bajo'], yo: [1, 0.35, 'bajo'] }),
-    normal: arma([0.6, 0.8, 0.3, 0, 1], { fondo: [1, 0.6, 'bajo'], barras: [1, 0.6, 'bajo'], malla: [1, 0.6, 'bombo'], marco: [1, 0.6, 'bajo'], brillo: [1, 0.6, 'bombo'], yo: [1, 0.6, 'bajo'], ecos: [1, 0.6, 'bajo'], zoom: [1, 0.6, 'bombo'] }),
-    fiesta: arma([0.7, 0.9, 0.3, 0, 1], { fondo: [1, 0.8, 'bombo'], color: [1, 0.5, 'voz'], barras: [1, 0.8, 'todo'], rayos: [1, 0.6, 'bombo'], malla: [1, 0.8, 'bombo'], chispas: [1, 0.6, 'bombo'], marco: [1, 0.8, 'bombo'], brillo: [1, 0.75, 'bombo'], yo: [1, 0.8, 'bombo'], ecos: [1, 0.7, 'bombo'], zoom: [1, 0.8, 'bombo'] }),
-    espectaculo: arma([0.8, 1, 0.25, 0, 1], { fondo: [1, 1, 'bombo'], color: [1, 1, 'todo'], barras: [1, 1, 'todo'], rayos: [1, 1, 'bajo'], malla: [1, 1, 'bombo'], chispas: [1, 1, 'bombo'], marco: [1, 1, 'bombo'], brillo: [1, 1, 'bombo'], yo: [1, 1, 'bajo'], ecos: [1, 1, 'bombo'], zoom: [1, 1, 'bombo'] }),
+    normal: arma([0.6, 0.8, 0.3, 0, 1], { fondo: [1, 0.6, 'bajo'], barras: [1, 0.6, 'bajo'], marco: [1, 0.6, 'bajo'], brillo: [1, 0.6, 'bombo'], yo: [1, 0.6, 'bajo'], ecos: [1, 0.6, 'bajo'], zoom: [1, 0.6, 'bombo'] }),
+    fiesta: arma([0.7, 0.9, 0.3, 0, 1], { fondo: [1, 0.8, 'bombo'], color: [1, 0.5, 'voz'], barras: [1, 0.8, 'todo'], rayos: [1, 0.6, 'bombo'], chispas: [1, 0.6, 'bombo'], marco: [1, 0.8, 'bombo'], brillo: [1, 0.75, 'bombo'], yo: [1, 0.8, 'bombo'], ecos: [1, 0.7, 'bombo'], zoom: [1, 0.8, 'bombo'] }),
+    espectaculo: arma([0.8, 1, 0.25, 0, 1], { fondo: [1, 1, 'bombo'], color: [1, 1, 'todo'], barras: [1, 1, 'todo'], rayos: [1, 1, 'bajo'], chispas: [1, 1, 'bombo'], marco: [1, 1, 'bombo'], brillo: [1, 1, 'bombo'], yo: [1, 1, 'bajo'], ecos: [1, 1, 'bombo'], zoom: [1, 1, 'bombo'] }),
   };
   G.copiaFx = o => JSON.parse(JSON.stringify(o));
   G.fx = () => { const f = G.state.fx; return f.estilo === 'mio' ? f.mio : G.ESTILOS[f.estilo]; };

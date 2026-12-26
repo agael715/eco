@@ -11,7 +11,7 @@
   function luces() { const si = G.state.luces = G.state.fx.estilo !== 'apagado'; if (si) G.Oido.enciende(); else G.Oido.apaga(); }
   // ---- panel de luces: se abre desde el menú o la pausa y regresa a donde estaba ----
   const EST = { apagado: ['Apagado', 'Nada sigue la música'], fondo: ['Solo fondo', 'Los colores cambian despacio'], suave: ['Suave', 'Fondo, barras y algo de brillo'], normal: ['Normal', 'Sigue el bajo y el bombo'], fiesta: ['Fiesta', 'Todo pega con el bombo'], espectaculo: ['Espectáculo', 'Todo al máximo, mucha luz'], mio: ['El mío', 'Como tú lo armes'] };
-  const EFE = { fondo: 'Luces del fondo', color: 'Cambio de color', barras: 'Barras', rayos: 'Rayos de luz', malla: 'Malla que ondula', chispas: 'Partículas', marco: 'Marco', brillo: 'Brillo general', yo: 'Tu personaje', ecos: 'Ecos y estelas', zoom: 'Zoom de cámara', destello: 'Destellos' };
+  const EFE = { fondo: 'Luces del fondo', color: 'Cambio de color', barras: 'Barras', rayos: 'Rayos de luz', chispas: 'Partículas', marco: 'Marco', brillo: 'Brillo general', yo: 'Tu personaje', ecos: 'Ecos y estelas', zoom: 'Zoom de cámara', destello: 'Destellos' };
   const CAN = { bombo: 'Bombo', bajo: 'Bajo', voz: 'Voz y melodía', plat: 'Platillos', todo: 'Todo' };
   const OIR = { sens: ['Sensibilidad', 'Solo lo fuerte', 'Hasta lo más leve'], sube: ['Entrada', 'Suave', 'De golpe'], dura: ['Duración', 'Se apaga rápido', 'Se queda'], min: ['Luz mínima', 'Nada', 'Siempre llena'], max: ['Luz máxima', 'Nada', 'Todo'] };
   let vuelve = 'titulo', bandaT = 0, avisado = false; const med = {};
@@ -168,7 +168,7 @@
   $('muestras').innerHTML = COLORES.map(([c, n]) => `<button class="col" data-c="${c}" style="background:${c}" title="${n}" aria-label="${n}"></button>`).join(''); $('v-col').addEventListener('input', e => color(deTono(+e.target.value), true));
 
   G.on('toma', () => { if (G.run.demo) return; hud(); if (G.state.games <= 3) { hint = G.run.taken === 1 ? 'Nació tu eco: repite tu camino. ¡No lo toques!' : G.run.taken === 2 ? 'Cada luz suma un eco. Caminos cortos, ecos fáciles' : ''; $('pista').textContent = hint; } });
-  G.on('nace', d => { if (d.silent && !G.run.demo) hud(); }); G.on('casi', () => { if (!G.run.demo && !(TAC && G.state.graf === 'fluido')) slow = 0.16; });
+  G.on('nace', d => { if (d.silent && !G.run.demo) hud(); }); G.on('casi', () => { if (!G.run.demo && !TAC) slow = 0.16; });
   G.on('muere', () => { overT = 0; if (!G.run.demo) document.body.classList.add('choque'); });
   G.on('empieza', () => document.body.classList.remove('choque'));
 

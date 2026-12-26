@@ -9,8 +9,8 @@
   const PAL = [['#0a0e2c', '#1b2560', '#6a86ff'], ['#140a30', '#351a66', '#a873ff'], ['#051d2a', '#0b4356', '#3fd9d3'], ['#210828', '#551649', '#ff6bc4'], ['#230b12', '#5c1f22', '#ff8a5c'], ['#051f1a', '#0c4a3a', '#4ff0a6']];
   const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.25 : 1;
   const D = G.Draw = {}, F = {}; for (const k of G.FX) F[k] = 0; // cuánto se mueve ahora cada efecto con la música
-  let GX = 32, GY = 18, cv, c, S = 1, ox = 0, oy = 0, vw = 0, vh = 0, time = 0, flash = 0, flashC = '#fff', trauma = 0, kick = 0, stage = 0, prev = 0, mix = 1, intro = 1, deadT = 0, layers = [], deadAt = null, tense = 0;
-  const glows = {}, parts = [], shards = [], rings = [], texts = [], waves = [], tail = [], walls = [];
+  let cv, c, S = 1, ox = 0, oy = 0, vw = 0, vh = 0, time = 0, flash = 0, flashC = '#fff', trauma = 0, kick = 0, stage = 0, prev = 0, mix = 1, intro = 1, deadT = 0, layers = [], deadAt = null, tense = 0;
+  const glows = {}, parts = [], shards = [], rings = [], texts = [], tail = [], walls = [];
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), out3 = k => 1 - Math.pow(1 - k, 3), back = k => Math.max(0, 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2));
   // giro de color de todo el fondo (efecto «Cambio de color»)
@@ -36,7 +36,7 @@
 
   // gráficos del celular: «Más fluido» pinta menos puntos y menos adornos, y baja otro poco solo si el aparato no alcanza
   let nivel = 0; D.nivel = n => { if (n === undefined) return nivel; nivel = Math.max(0, Math.min(2, n)); D.resize(); };
-  let ligero = false; const calidad = () => { ligero = !!G.tactil && G.state.graf !== 'bonito'; GX = ligero ? 16 : 32; GY = ligero ? 9 : 18; return !G.tactil ? [2, 1.5, 1.1][nivel] : ligero ? [1.5, 1.25, 1, 0.8][G.state.grafN] : [1.75, 1.45, 1.2, 1][G.state.grafN]; };
+  let ligero = false; const calidad = () => { ligero = !!G.tactil && G.state.graf !== 'bonito'; return !G.tactil ? [2, 1.5, 1.1][nivel] : ligero ? [1.5, 1.25, 1, 0.8][G.state.grafN] : [1.75, 1.45, 1.2, 1][G.state.grafN]; };
   G.on('campo', () => { W = K.W; if (cv) D.resize(); });
 
   D.init = canvas => { cv = canvas; c = cv.getContext('2d', { alpha: false }); D.resize(); addEventListener('resize', D.resize); };
@@ -54,23 +54,19 @@
   function burst(x, y, col, n, v, life, size, o) { if (ligero) n = Math.ceil(n * 0.45); for (let i = 0; i < n && parts.length < 500; i++) { const a = o && o.dir != null ? o.dir + (Math.random() - 0.5) * o.arc : Math.random() * TAU, s = v * (0.2 + Math.random()); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, l: life * (0.5 + Math.random() * 0.7), m: life, c: col, s: size * (0.5 + Math.random()) }); } }
   const ring = (x, y, r, col, d, w) => rings.push({ x, y, r, c: col, d, a: 0, w: w || 5 });
   const text = (x, y, s, col, size, d) => { texts.push({ x, y, s, c: col, z: size, d: d || 1, a: 0 }); if (texts.length > 8) texts.shift(); };
-  const wave = (x, y, f) => { waves.push({ x, y, f, a: 0 }); if (waves.length > 5) waves.shift(); };
-  D.clear = () => { parts.length = shards.length = rings.length = texts.length = waves.length = tail.length = walls.length = 0; flash = trauma = kick = deadT = tense = 0; deadAt = null; };
-  // golpe de la música: la malla ondula desde el centro (con pausa entre ondas para no distraer)
+  D.clear = () => { parts.length = shards.length = rings.length = texts.length = tail.length = walls.length = 0; flash = trauma = kick = deadT = tense = 0; deadAt = null; };
   // Corre siempre, también en pausa, para que el panel enseñe cómo queda. Nada de esto toca las reglas del juego.
-  let recorrido = 0, onda = 9, luzT = 9, dest = 0, tf = 0; const brasas = [], visto = {}; const gana = c => c * (1 + c * 1.1);
+  let recorrido = 0, luzT = 9, dest = 0, tf = 0; const brasas = [], visto = {}; const gana = c => c * (1 + c * 1.1);
   D.fx = F;
   D.musica = dt => {
-    const U = G.fx(), O = G.Oido, si = G.state.luces !== false, lo = U.oye.min, hi = U.oye.max; tf += dt; onda += dt; luzT += dt;
+    const U = G.fx(), O = G.Oido, si = G.state.luces !== false, lo = U.oye.min, hi = U.oye.max; tf += dt; luzT += dt;
     for (const k of G.FX) { const e = U.ef[k]; F[k] = si && e.on ? Math.min(2.1, gana(e.cant) * (lo + (hi - lo) * Math.min(1, O.c[e.src]))) : 0; }
     const pego = k => { const e = U.ef[k], n = O.pega[e.src], v = visto[k]; visto[k] = n; return si && e.on && v !== undefined && n > v ? gana(e.cant) * hi : 0; }; let g;
-    if ((g = pego('malla')) && onda > 0.4) { onda = 0; wave(W / 2, H / 2, 0.55 * Math.min(1.9, g) * calm); }
     if ((g = pego('chispas'))) for (let i = 0, n = Math.round(9 * g * calm) + 1; i < n && brasas.length < 170; i++) { const X = Math.random() * W, ab = Math.random() < 0.7; brasas.push({ x: X, y: ab ? H + 4 : -4, vx: (Math.random() - 0.5) * 90, vy: (ab ? -1 : 0.6) * (190 + Math.random() * 330), l: 1, d: 0.8 + Math.random() * 0.9, z: 3 + Math.random() * 5, m: Math.random() * 90 - 45 }); }
     // destellos: nunca más de dos por segundo y siempre detrás de los personajes
     if ((g = pego('destello')) && luzT > 0.5) { luzT = 0; dest = Math.min(0.34, 0.16 * g) * calm; } dest *= Math.exp(-dt * 7);
     if (F.color > 0) giro = (giro + dt * F.color * 62 * calm) % 360; else if (giro) { giro += (giro > 180 ? 360 - giro : -giro) * Math.min(1, dt * 2.5); if (giro < 0.5 || giro > 359.5) giro = 0; }
     for (let i = brasas.length - 1; i >= 0; i--) { const b = brasas[i]; b.l -= dt / b.d; if (b.l <= 0) { brasas[i] = brasas[brasas.length - 1]; brasas.pop(); continue; } b.x += (b.vx + Math.sin(tf * 3 + b.m) * 40) * dt; b.y += b.vy * dt; b.vy *= Math.exp(-dt * 0.9); }
-    for (const w of waves) w.a += dt; while (waves.length && waves[0].a > 1) waves.shift();
   };
   // los tonos claros (amarillo, rosa) se bajan para que el fondo nunca tape los ecos ni la luz
   const medida = h => { const [r, g, b] = rgb(h); return Math.min(1, 118 / (r * 0.3 + g * 0.59 + b * 0.11)); };
@@ -86,18 +82,18 @@
   const NAME = { hielo: 'CONGELADOS', doble: '+2', olvido: 'UN ECO MENOS' };
   G.on('toma', d => {
     alegre = time + 0.5; const k = LIGHT[d.type]; burst(d.x, d.y, k, 40, 560, 0.9, 7); burst(d.x, d.y, '#ffffff', 14, 300, 0.5, 5); ring(d.x, d.y, 150, k, 0.55, 9); ring(d.x, d.y, 80, '#ffffff', 0.35, 5);
-    wave(d.x, d.y, 1.2); trauma = Math.max(trauma, 0.22); kick = 1; flash = 0.1; flashC = k; text(d.x, d.y - 52, NAME[d.type] || '+1', k, d.type === 'normal' ? 44 : 50, 0.95);
+    trauma = Math.max(trauma, 0.22); kick = 1; flash = 0.1; flashC = k; text(d.x, d.y - 52, NAME[d.type] || '+1', k, d.type === 'normal' ? 44 : 50, 0.95);
     if (d.type === 'hielo') for (const e of G.run.echoes) { const q = G.echoAt(e, e.t); burst(q.x, q.y, '#c8f4ff', 8, 190, 0.7, 5); }
   });
   G.on('nace', d => { d.e.look = 0; });
-  G.on('apaga', d => { burst(d.x, d.y, '#7a83b5', 26, 200, 1, 6); ring(d.x, d.y, 70, '#8a94cc', 0.6, 4); wave(d.x, d.y, -0.8); text(d.x, d.y - 44, 'SE APAGÓ', '#b9c1ee', 36, 1.2); });
+  G.on('apaga', d => { burst(d.x, d.y, '#7a83b5', 26, 200, 1, 6); ring(d.x, d.y, 70, '#8a94cc', 0.6, 4); text(d.x, d.y - 44, 'SE APAGÓ', '#b9c1ee', 36, 1.2); });
   G.on('casi', d => { text(d.x, d.y - 44, '¡CASI!', ME, 38, 0.75); ring(d.x, d.y, 62, ME, 0.4, 4); burst(d.x, d.y, ME, 10, 340, 0.4, 5); });
   G.on('gira', d => { const p = d.e.path, i = d.e.dir > 0 ? 0 : p.length - 2; ring(p[i], p[i + 1], 34, COL[d.e.c], 0.4, 3); });
   G.on('olvida', d => { const q = G.echoAt(d.e, d.e.t); burst(q.x, q.y, COL[d.e.c], 40, 380, 1, 7); ring(q.x, q.y, 110, COL[d.e.c], 0.7, 7); });
   G.on('record', () => { flash = 0.22; flashC = '#ffe66b'; text(W / 2, H * 0.28, '¡NUEVO RÉCORD!', '#ffe66b', 92, 2); for (let i = 0; i < 6; i++) burst(W * (0.15 + i * 0.14), H * 0.28, COL[i], 20, 460, 1.4, 7); });
   G.on('muere', d => {
     const p = d.run.p, k = COL[d.e.c]; deadAt = { x: p.x, y: p.y }; deadT = 0; trauma = 1; flash = 0.35; flashC = '#ffffff';
-    burst(p.x, p.y, ME, 80, 760, 1.5, 8); burst(p.x, p.y, k, 50, 520, 1.3, 8); ring(p.x, p.y, 320, '#ffffff', 0.8, 12); ring(p.x, p.y, 210, k, 1, 9); ring(p.x, p.y, 120, ME, 0.6, 7); wave(p.x, p.y, 2.4);
+    burst(p.x, p.y, ME, 80, 760, 1.5, 8); burst(p.x, p.y, k, 50, 520, 1.3, 8); ring(p.x, p.y, 320, '#ffffff', 0.8, 12); ring(p.x, p.y, 210, k, 1, 9); ring(p.x, p.y, 120, ME, 0.6, 7);
     for (let i = 0; i < 11; i++) { const a = i / 11 * TAU + Math.random() * 0.4, s = 130 + Math.random() * 300; shards.push({ x: p.x + Math.cos(a) * 6, y: p.y + Math.sin(a) * 6, vx: Math.cos(a) * s + p.vx * 0.25, vy: Math.sin(a) * s + p.vy * 0.25, r: a, w: (Math.random() - 0.5) * 16, z: 6 + Math.random() * 9, l: 1.9, k: i % 3 ? ME : '#ffffff' }); }
   });
   G.on('empieza', () => { D.clear(); intro = 0; });
@@ -265,7 +261,6 @@
   }
   // ---- fondo ----
   const NEB = [[0.18, 0.25, 620, 0.35], [0.8, 0.2, 560, 0.3], [0.62, 0.78, 700, 0.34], [0.1, 0.85, 480, 0.26], [0.95, 0.7, 460, 0.24]], DUST = Array.from({ length: 90 }, (_, i) => { const r = G.rng(i * 91 + 7); return { x: r() * W, y: r() * H, z: 0.25 + r() * 0.75, p: r() * TAU, v: 4 + r() * 12 }; });
-  const gp = new Float32Array(33 * 19 * 2);
   // fondo de luces: es difuso, así que se pinta a 1/8 y se estira
   const low = document.createElement('canvas'); low.width = 200; low.height = 113; const lx = low.getContext('2d', { alpha: false });
   // la capa se parte en 10 x 6 cuadros y solo se pegan los que tienen puntos: casi toda está vacía
@@ -296,7 +291,7 @@
     const n = 48, w = W / n, b = G.Oido.barras, U = G.fx(), e = U.ef.barras, fuerza = gana(e.cant), luz = medida(tinte(PAL[stage % PAL.length][2])); if (!e.on || G.state.luces === false) return; c.fillStyle = tinte(PAL[stage % PAL.length][2]);
     for (let i = 0; i < n; i++) { const v = U.oye.min + (U.oye.max - U.oye.min) * b[i < n / 2 ? n - 1 - i * 2 : (i - n / 2) * 2]; if (v < 0.02) continue; const y = v * 250 * Math.min(1.6, fuerza); c.globalAlpha = Math.min(0.42, (0.05 + v * 0.2) * Math.min(1.7, fuerza)) * luz * (calm < 1 ? 0.5 : 1); c.fillRect(i * w + 3, H - y, w - 6, y); c.fillRect(i * w + 3, 0, w - 6, y * 0.45); } c.globalAlpha = 1;
   }
-  function backdrop(run, beat, px, py) {
+  function backdrop(px, py) {
     const real = c; { c = lx; c.setTransform(200 / W, 0, 0, 113 / H, 0, 0); c.globalCompositeOperation = 'source-over';
     const g = c.createRadialGradient(W / 2, H / 2, 60, W / 2, H / 2, 960); g.addColorStop(0, blend(1)); g.addColorStop(1, blend(0)); c.fillStyle = g; c.fillRect(-40, -40, W + 80, H + 80);
     c.globalCompositeOperation = 'lighter';
@@ -306,20 +301,6 @@
     c = real; c.drawImage(low, 0, 0, W, H); c.globalCompositeOperation = 'lighter';
     c.fillStyle = '#ffffff'; for (let i = ligero ? 60 : 0; i < DUST.length; i++) { const d = DUST[i], x = ((d.x * W / 1600 + time * d.v - px * 70 * d.z) % W + W) % W, y = ((d.y - time * d.v * 0.4 - py * 50 * d.z) % H + H) % H; c.globalAlpha = Math.min(1, (0.12 + 0.2 * Math.sin(time * 1.4 + d.p) ** 2 + F.fondo * 0.25 * calm) * d.z); const z = (1.5 + d.z * 2.6) * (1 + F.fondo * 0.35 * calm); c.fillRect(x, y, z, z); }
     for (const b of brasas) { c.globalAlpha = Math.min(0.75, b.l); c.fillStyle = tinte(PAL[stage % PAL.length][2], b.m); const z = b.z * (0.4 + b.l * 0.6); c.fillRect(b.x - z / 2, b.y - z / 2, z, z * 2.2); }
-    c.globalAlpha = 1;
-    // malla que se hunde bajo cada personaje y ondula con los golpes
-    const wells = run && !run.over ? [[run.p.x, run.p.y, -17]] : [];
-    if (run) for (const e of run.echoes) if (e.age >= K.BIRTH && wells.length < 14) wells.push([e.dx || 0, e.dy || 0, 9]);
-    for (let j = 0; j <= GY; j++) for (let i = 0; i <= GX; i++) {
-      const x = i * W / GX, y = j * H / GY, k = (j * (GX + 1) + i) * 2, edge = Math.min(1, Math.min(i, GX - i, j, GY - j) / 2); let dx = 0, dy = 0;
-      if (edge) { for (const w of waves) { const ex = x - w.x, ey = y - w.y, d = Math.hypot(ex, ey) || 1, f = d - w.a * 1000, q = Math.exp(-f * f / 9000) * 34 * w.f * Math.max(0, 1 - w.a); dx += ex / d * q; dy += ey / d * q; }
-        for (const w of wells) { const ex = x - w[0], ey = y - w[1], d2 = ex * ex + ey * ey; if (d2 > 60000) continue; const d = Math.sqrt(d2) || 1, q = w[2] * Math.exp(-d2 / 13000); dx += ex / d * q; dy += ey / d * q; } }
-      gp[k] = x + dx * edge; gp[k + 1] = y + dy * edge;
-    }
-    // línea por línea: trazarla toda junta obliga a preparar una figura del tamaño de la pantalla en cada cuadro
-    c.strokeStyle = blend(2); c.globalAlpha = 0.12 + F.malla * 0.17 * calm; c.lineWidth = 1.5 + Math.min(1.2, F.malla) * calm;
-    const linea = (k, paso, n) => { c.beginPath(); c.moveTo(gp[k], gp[k + 1]); for (; n > 0; n--) { k += paso; c.lineTo(gp[k], gp[k + 1]); } c.stroke(); };
-    for (let j = 1; j < GY; j++) linea(j * (GX + 1) * 2, 2, GX); for (let i = 1; i < GX; i++) linea(i * 2, (GX + 1) * 2, GY);
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
 
@@ -335,7 +316,7 @@
   // k = fracción entre el paso anterior y el actual; dt = tiempo real
   D.frame = (run, dt, k) => {
     time += dt; const demo = run && run.demo, p = run.p, x = p.px + (p.x - p.px) * k, y = p.py + (p.y - p.py) * k, beat = Math.min(1.2, F.marco) * calm;
-    const st = Math.floor(run.taken / 6); if (st !== stage) { prev = stage % PAL.length; if (st > stage && !demo) { wave(W / 2, H / 2, 1.8); ring(W / 2, H / 2, 900, PAL[st % PAL.length][2], 1.1, 10); } stage = st; mix = 0; }
+    const st = Math.floor(run.taken / 6); if (st !== stage) { prev = stage % PAL.length; if (st > stage && !demo) { ring(W / 2, H / 2, 900, PAL[st % PAL.length][2], 1.1, 10); } stage = st; mix = 0; }
     mix = Math.min(1, mix + dt * 1.1); intro = Math.min(1, intro + dt * 1.7); kick *= Math.exp(-dt * 6); trauma = Math.max(0, trauma - dt * 1.5); if (run.over) deadT += dt;
     // cámara: entra al empezar, late al tomar una luz y se acerca al choque
     let zoom = (demo ? 1 : 0.9 + 0.1 * out3(intro)) + (kick * 0.012 + F.zoom * 0.016) * calm, cx = W / 2, cy = H / 2;
@@ -347,7 +328,7 @@
     cam(c, D.dpr); c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip();
     const frozen = run.freeze > 0, n = run.echoes.length;
     for (const e of run.echoes) { const tt = e.age >= K.BIRTH && !frozen && !run.over ? e.t + k * K.DT : e.t; e.dt = tt; G.echoAt(e, tt, q); e.dx = q.x; e.dy = q.y; G.echoAt(e, tt + 0.02, q); e.vx = (q.x - e.dx) / 0.02; e.vy = (q.y - e.dy) / 0.02; }
-    const show = run.mode !== 'memoria' || run.over, camino = show && (!run.over || demo); backdrop(run, beat, px, py); if (camino) caminos(run, n);
+    const show = run.mode !== 'memoria' || run.over, camino = show && (!run.over || demo); backdrop(px, py); if (camino) caminos(run, n);
     if (!demo) { c.save(); c.translate(W / 2 - px * 24, H / 2 + 24 - py * 18); const z = 1 + kick * 0.09 + F.fondo * 0.035 * calm; c.scale(z, z); c.globalAlpha = 0.08 + kick * 0.16 + F.fondo * 0.07; const L = numero(run.score, stage); c.drawImage(L.g, -L.w / 2, -L.h / 2, L.w, L.h); c.restore(); c.globalAlpha = 1; if (!run.over) { const sig = run.score + 1 + '|' + stage; if (sig !== listo && ++calmaN > 25) { listo = sig; calmaN = 0; const k = Math.floor((run.taken + 1) / 6); lista.push(() => numero(run.score + 1, k), () => numero(run.score + 2, k)); } } }
     // caminos: puntos en reposo y, delante de cada eco, el tramo que viene
     c.lineCap = 'round'; c.lineJoin = 'round';

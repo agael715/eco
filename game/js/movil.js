@@ -115,11 +115,14 @@
 
   // ---- fluidez: si el celular no alcanza 50 cuadros por segundo, se baja la calidad un escalón y se recuerda ----
   // las pantallas de 90 o 120 van a su velocidad completa; si el aparato no la sostiene, se queda en 60 antes de bajar la calidad
-  let vs = 16.7, ant = 0; M.pantalla = t => { const d = t - ant; ant = t; if (d > 4 && d < 40) vs += (d - vs) * (d < vs ? 0.2 : 0.02); }; M.tope = () => (G.state.graf === 'fluido' && !G.state.graf60 ? 5 : 10);
-  let sum = 0, n = 0, calma = 1, baja = false; const peor = () => { baja = false; G.state.grafN++; calma = 1.5; G.Draw.resize(); G.save(); }; G.on('empieza', d => { if (baja && G.state.grafN < 3) peor(); });
+  let vs = 16.7, ant = 0; M.pantalla = t => { const d = t - ant; ant = t; if (d > 4 && d < 40) vs += (d - vs) * (d < vs ? 0.2 : 0.02); }; M.tope = () => (G.state.graf60 ? 10 : 5);
+  // se cuentan los cuadros que llegan tarde, no el promedio: así también nota los tirones cortos
+  const meta = () => Math.min(16.7, G.state.graf60 ? Math.ceil(10 / vs) * vs : vs);
+  let n = 0, tarde = 0, malas = 0, calma = 1, baja = false; const peor = () => { baja = false; G.state.grafN++; calma = 1.5; G.Draw.resize(); G.save(); }; G.on('empieza', () => { if (baja && G.state.grafN < 3) peor(); });
   M.ritmo = ms => {
-    if (G.sceneName !== 'juego' || G.paused || G.run.over || ms > 200) { sum = n = 0; calma = 1; return; } if (calma > 0) { calma -= ms / 1000; return; }
-    sum += ms; if (++n < 90) return; const m = sum / n; sum = n = 0; if (vs < 10 && !G.state.graf60 && m > vs * 1.3) { G.state.graf60 = true; calma = 1; G.save(); return; }
-    if (m > 20.5 && G.state.grafN < 3) { if (m > 27) peor(); else baja = true; } // si es poco, se espera a la siguiente partida para no dar un tirón
+    if (G.sceneName !== 'juego' || G.paused || G.run.over || ms > 200) { n = tarde = 0; calma = 1; return; } if (calma > 0) { calma -= ms / 1000; return; }
+    if (ms > meta() * 1.4) tarde++; if (++n < 90) return; const mal = tarde / n; n = tarde = 0; if (mal < 0.12) { malas = 0; return; }
+    if (vs < 10 && !G.state.graf60) { if (++malas > 1 || mal > 0.5) { G.state.graf60 = true; malas = 0; calma = 1; } return; }
+    if (G.state.grafN < 3) { if (mal > 0.3) peor(); else baja = true; } // si es poco, se espera a la siguiente partida para no dar un tirón
   };
 })();
